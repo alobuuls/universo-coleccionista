@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Universo Coleccionista</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4f9">
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <style>
+    body { margin: 0; background: #f5f4f9; }
+    .boot { position: fixed; inset: 0; display: grid; place-items: center; }
+    .boot i { width: 44px; height: 44px; border-radius: 14px; background: #5b3fd9; animation: boot 1s ease-in-out infinite alternate; }
+    @keyframes boot { to { transform: rotate(90deg) scale(.7); border-radius: 50%; } }
+    @media (prefers-reduced-motion: reduce) { .boot i { animation: none; } }
+  </style>
+</head>
+<body>
+  <app-root><div class="boot" role="status" aria-label="Cargando"><i></i></div></app-root>
+</body>
+</html>

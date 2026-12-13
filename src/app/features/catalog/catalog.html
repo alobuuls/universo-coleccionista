@@ -1,0 +1,105 @@
+<div class="page">
+  <h1>Encuentra tu próximo favorito</h1>
+
+  <div class="search" role="search">
+    <mat-icon aria-hidden="true">search</mat-icon>
+    <input
+      #search
+      type="search"
+      placeholder="Buscar llaveros, stickers, Harry Potter…"
+      aria-label="Buscar productos"
+      autocomplete="off"
+      [value]="filters().q"
+      (input)="set('q', search.value)"
+    />
+    @if (filters().q) {
+      <button mat-icon-button type="button" aria-label="Borrar búsqueda" (click)="set('q', ''); search.focus()">
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+  </div>
+
+  @if (catalog.error()) {
+    <div class="state" role="alert">
+      <mat-icon aria-hidden="true">cloud_off</mat-icon>
+      <h2>No se pudo cargar el catálogo</h2>
+      <p>Revisa que <code>public/data/db.json</code> exista y sea un JSON válido.</p>
+      <button mat-flat-button type="button" (click)="catalog.reload()">Reintentar</button>
+    </div>
+  } @else if (catalog.loading()) {
+    <div class="grid" aria-hidden="true">
+      @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+        <div class="ghost">
+          <div class="skeleton image"></div>
+          <div class="skeleton line"></div>
+          <div class="skeleton line short"></div>
+        </div>
+      }
+    </div>
+  } @else {
+    <nav class="shelf" aria-label="Colecciones">
+      <button type="button" [class.on]="!filters().collection" [attr.aria-pressed]="!filters().collection" (click)="set('coleccion', '')">
+        <span class="thumb"><mat-icon>apps</mat-icon></span>
+        <span>Todo</span>
+      </button>
+      @for (c of collections(); track c.name) {
+        <button type="button" [class.on]="filters().collection === c.name" [attr.aria-pressed]="filters().collection === c.name"
+          (click)="set('coleccion', filters().collection === c.name ? '' : c.name)">
+          <span class="thumb"><img [src]="cover('colecciones', c.name)" (error)="useDefault($event)" alt="" loading="lazy" referrerpolicy="no-referrer" /></span>
+          <span>{{ c.name }}</span>
+        </button>
+      }
+    </nav>
+
+    <div class="toolbar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Categoría</mat-label>
+        <mat-select [value]="filters().category" (selectionChange)="set('categoria', $event.value)">
+          <mat-option value="">Todas</mat-option>
+          @for (c of categories(); track c.name) {
+            <mat-option [value]="c.name">
+              <span class="option"><img class="option-cover" [src]="cover('categorias', c.name)" (error)="useDefault($event)" alt="" loading="lazy" referrerpolicy="no-referrer" />
+              {{ c.name }} ({{ c.count }})</span>
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Ordenar</mat-label>
+        <mat-select [value]="filters().sort" (selectionChange)="set('orden', $event.value)">
+          <mat-option value="recientes">Más recientes</mat-option>
+          <mat-option value="precio-asc">Menor precio</mat-option>
+          <mat-option value="precio-desc">Mayor precio</mat-option>
+          <mat-option value="nombre">Nombre (A–Z)</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <div class="summary">
+      <p aria-live="polite">{{ results().length }} {{ results().length === 1 ? 'producto' : 'productos' }}</p>
+      @if (filtered()) {
+        <button mat-button type="button" (click)="clear()">Quitar filtros</button>
+      }
+    </div>
+
+    @if (results().length) {
+      <ul class="grid">
+        @for (p of shown(); track p.id) {
+          <li animate.enter="enter" [style.--i]="$index % 8">
+            <app-product-card [product]="p" [eager]="$index < 4" />
+          </li>
+        }
+      </ul>
+      @if (shown().length < results().length) {
+        <div #sentinel class="more" role="status" aria-label="Cargando más productos"><i></i><i></i><i></i></div>
+      }
+    } @else {
+      <div class="state">
+        <mat-icon aria-hidden="true">search_off</mat-icon>
+        <h2>No hay productos con esos filtros</h2>
+        <p>Prueba con otra palabra o quita los filtros.</p>
+        <button mat-flat-button type="button" (click)="clear()">Ver todo</button>
+      </div>
+    }
+  }
+</div>

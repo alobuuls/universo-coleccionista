@@ -1,0 +1,23 @@
+# Uso:
+#   docker compose up -d --build
+#   docker compose logs tunnel | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com'   # el link público
+#
+# Sin Cloudflare (solo local):  docker compose up -d --build app   y abre http://localhost:8080
+services:
+  app:
+    build: .
+    image: vitrina:latest
+    container_name: vitrina
+    restart: unless-stopped
+    ports:
+      - '8081:81'
+
+  # Túnel rápido de Cloudflare: da un link https://<algo>.trycloudflare.com sin cuenta ni dominio.
+  # El link cambia cada vez que el contenedor se reinicia (ver "Link fijo" en el README).
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: vitrina-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://app:81
+    depends_on:
+      - app

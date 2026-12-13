@@ -1,0 +1,34 @@
+<div class="track" #track (scroll)="onScroll()">
+  @for (src of images(); track $index) {
+    <div class="slide" [class.skeleton]="!loaded().has($index)">
+      <img
+        referrerpolicy="no-referrer"
+        [attr.loading]="eager() && $index === 0 ? 'eager' : 'lazy'"
+        [attr.src]="$index <= reached() + 1 ? src : null"
+        [alt]="alt() + (images().length > 1 ? ', foto ' + ($index + 1) : '')"
+        [class.ready]="loaded().has($index)"
+        [style.view-transition-name]="$index === index() ? transitionName() || null : null"
+        decoding="async"
+        (load)="markLoaded($index)"
+        (error)="onError($event, $index)"
+      />
+      @if (link(); as to) {
+        <a class="cover" [routerLink]="to" tabindex="-1" aria-hidden="true"></a>
+      }
+    </div>
+  }
+</div>
+
+@if (images().length > 1) {
+  <button type="button" class="arrow prev" [disabled]="index() === 0" (click)="go(index() - 1)" aria-label="Foto anterior">
+    <mat-icon>chevron_left</mat-icon>
+  </button>
+  <button type="button" class="arrow next" [disabled]="index() === images().length - 1" (click)="go(index() + 1)" aria-label="Foto siguiente">
+    <mat-icon>chevron_right</mat-icon>
+  </button>
+  <div class="dots">
+    @for (src of images(); track $index) {
+      <button type="button" [class.on]="$index === index()" (click)="go($index)" [attr.aria-label]="'Ver foto ' + ($index + 1)" [attr.aria-current]="$index === index()"></button>
+    }
+  </div>
+}

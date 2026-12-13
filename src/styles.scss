@@ -1,0 +1,66 @@
+@use '@angular/material' as mat;
+@use 'material-icons/iconfont/filled.css';
+
+// Paleta única de la tienda: cambia estos valores para cambiar toda la app.
+:root {
+  --bg: #f5f4f9;
+  --surface: #ffffff;
+  --ink: #1f1b3a;
+  --muted: #625f78;
+  --line: #e4e2ee;
+  --brand: #5b3fd9;
+  --brand-soft: #ece8fb;
+  --accent: #ffb547;
+  --radius: 20px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --font-display: 'Bricolage Grotesque Variable', sans-serif;
+  --font-body: 'Figtree Variable', sans-serif;
+}
+
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (theme-type: light, primary: mat.$violet-palette),
+    typography: (brand-family: 'Bricolage Grotesque Variable', plain-family: 'Figtree Variable'),
+    density: 0,
+  ));
+  @include mat.theme-overrides((
+    primary: #5b3fd9,
+    surface: #ffffff,
+    surface-container: #ffffff,
+    on-surface: #1f1b3a,
+  ));
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; margin: 0; letter-spacing: -.01em; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; }
+img { display: block; max-width: 100%; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+.page { width: min(1200px, 100% - 32px); margin-inline: auto; padding-block: 24px 64px; }
+
+.skeleton {
+  background: linear-gradient(100deg, #e9e7f1 30%, #f7f6fb 50%, #e9e7f1 70%) 0 0 / 300% 100%;
+  animation: shimmer 1.3s linear infinite;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+// Transiciones entre páginas (View Transitions API)
+::view-transition-old(root) { animation: page-out .18s ease both; }
+::view-transition-new(root) { animation: page-in .32s var(--ease) .08s both; }
+::view-transition-group(product-image) { animation-duration: .42s; animation-timing-function: var(--ease); }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after,
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation: none !important; transition: none !important; scroll-behavior: auto !important;
+  }
+}
+
+.option { display: flex; align-items: center; gap: 10px; }
+.option-cover { width: 28px; height: 28px; flex: none; border-radius: 8px; object-fit: contain; }

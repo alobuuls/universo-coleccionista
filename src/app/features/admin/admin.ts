@@ -1,0 +1,193 @@
+import { CurrencyPipe } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatTabsModule } from '@angular/material/tabs';
+import { Analytics } from '../../core/analytics';
+import { normalize } from '../../core/catalog.utils';
+import { finalPrice, nextId, realPhotos, Row, stats, toFile } from './admin.utils';
+import { EditDialog, EditData } from './edit-dialog';
+import { ADMIN_PASSWORD } from './password';
+
+const DRAFT = 'admin-borrador';
+const SESSION = 'admin-sesion';
+
+/** localStorage puede fallar (modo privado, cuota llena): el panel sigue funcionando. */
+const storage = {
+  get(store: 'localStorage' | 'sessionStorage', key: string) {
+    try { return window[store].getItem(key); } catch { return null; }
+  },
+  set(store: 'localStorage' | 'sessionStorage', key: string, value: string | null) {
+    try {
+      if (value === null) window[store].removeItem(key);
+      else window[store].setItem(key, value);
+      return true;
+    } catch { return false; }
+  },
+};
+
+@Component({
+  selector: 'app-admin',
+  imports: [CurrencyPipe, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatTabsModule],
+  templateUrl: './admin.html',
+  styleUrl: './admin.scss',
+})
+export default class Admin {
+  private readonly http = inject(HttpClient);
+  private readonly dialog = inject(MatDialog);
+  private readonly snack = inject(MatSnackBar);
+  protected readonly analytics = inject(Analytics);
+
+  protected readonly logged = signal(storage.get('sessionStorage', SESSION) === 'si');
+  protected readonly wrong = signal(false);
+  protected readonly rows = signal<Row[]>([]);
+  protected readonly ready = signal(false);
+  protected readonly failed = signal(false);
+  /** El db.json publicado cambió desde que se empezó el borrador. */
+  protected readonly stale = signal(false);
+  private readonly published = signal('');
+
+  protected readonly pending = computed(() => this.ready() && toFile(this.rows()) !== this.published());
+  protected readonly query = signal('');
+  protected readonly filter = signal<'todos' | 'disponibles' | 'vendidos' | 'sinfoto'>('todos');
+  protected readonly limit = signal(30);
+  protected readonly filtered = computed(() => {
+    const q = normalize(this.query());
+    const f = this.filter();
+    return this.rows().filter(
+      (r) =>
+        (f === 'todos' || (f === 'vendidos' ? r.sold : f === 'disponibles' ? !r.sold : !realPhotos(r).length)) &&
+        normalize(`${r.id} ${r.name} ${r.collection ?? ''} ${r.category}`).includes(q),
+    );
+  });
+  protected readonly stats = computed(() => stats(this.rows()));
+  protected readonly visits = signal<string | null>(null);
+  protected readonly visitsError = signal(false);
+
+  protected readonly price = finalPrice;
+  protected readonly photo = (row: Row) => row.images?.[0] || 'img/sin-foto.svg';
+
+  constructor() {
+    if (this.logged()) this.load();
+  }
+
+  protected login(event: Event, password: string) {
+    event.preventDefault();
+    if (password !== ADMIN_PASSWORD) return this.wrong.set(true);
+    storage.set('sessionStorage', SESSION, 'si');
+    this.logged.set(true);
+    this.load();
+  }
+
+  protected logout() {
+    storage.set('sessionStorage', SESSION, null);
+    this.logged.set(false);
+  }
+
+  private load() {
+    this.failed.set(false);
+    this.http.get<Row[]>('data/db.json', { headers: { 'Cache-Control': 'no-cache' } }).subscribe({
+      next: (data) => {
+        const published = toFile(data);
+        this.published.set(published);
+        let rows = data;
+        try {
+          const draft = JSON.parse(storage.get('localStorage', DRAFT) ?? 'null') as { base: string; rows: Row[] } | null;
+          if (draft && toFile(draft.rows) !== published) {
+            rows = draft.rows;
+            this.stale.set(draft.base !== published);
+          } else storage.set('localStorage', DRAFT, null);
+        } catch {
+          storage.set('localStorage', DRAFT, null);
+        }
+        this.rows.set(rows);
+        this.ready.set(true);
+      },
+      error: () => this.failed.set(true),
+    });
+    this.loadVisits();
+  }
+
+  private loadVisits() {
+    // La configuración puede tardar un instante en llegar.
+    this.http.get<{ goatcounter?: string }>('data/estadisticas.json').subscribe({
+      next: ({ goatcounter }) => {
+        if (!goatcounter) return;
+        this.http.get<{ count: string }>(`https://${goatcounter}.goatcounter.com/counter/TOTAL.json`).subscribe({
+          next: (r) => this.visits.set(r.count),
+          error: () => this.visitsError.set(true),
+        });
+      },
+      error: () => {},
+    });
+  }
+
+  private commit(rows: Row[]) {
+    this.rows.set(rows);
+    const published = this.published();
+    const value = toFile(rows) === published ? null : JSON.stringify({ base: published, rows });
+    if (!storage.set('localStorage', DRAFT, value)) {
+      this.snack.open('No se pudo guardar el borrador: descarga el db.json antes de cerrar.', 'Entendido');
+    }
+  }
+
+  private undoable(message: string, rows: Row[]) {
+    const previous = this.rows();
+    this.commit(rows);
+    this.snack.open(message, 'Deshacer', { duration: 5000 }).onAction().subscribe(() => this.commit(previous));
+  }
+
+  protected toggleSold(row: Row) {
+    const sold = !row.sold;
+    const next: Row = { ...row, sold: sold || undefined, soldAt: sold ? new Date().toISOString().slice(0, 10) : undefined };
+    this.undoable(sold ? 'Marcado como vendido' : 'Disponible de nuevo', this.rows().map((r) => (r === row ? next : r)));
+  }
+
+  protected remove(row: Row) {
+    this.undoable('Producto eliminado', this.rows().filter((r) => r !== row));
+  }
+
+  protected edit(row?: Row) {
+    const all = this.rows();
+    const unique = (list: (string | null)[]) => [...new Set(list.filter(Boolean) as string[])].sort();
+    const data: EditData = {
+      isNew: !row,
+      row: row ?? {
+        id: nextId(all), name: '', price: 0, category: '', collection: null, store: '', weight: null,
+        images: [], date: new Date().toISOString().slice(0, 10), person: 'Admin',
+      },
+      categories: unique(all.map((r) => r.category)),
+      collections: unique(all.map((r) => r.collection)),
+    };
+    this.dialog
+      .open<EditDialog, EditData, Row>(EditDialog, { data, width: '640px', maxWidth: '95vw' })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (!saved) return;
+        this.commit(row ? this.rows().map((r) => (r === row ? saved : r)) : [saved, ...this.rows()]);
+      });
+  }
+
+  protected download() {
+    const url = URL.createObjectURL(new Blob([toFile(this.rows())], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'db.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  protected discard() {
+    if (!confirm('¿Descartar todos los cambios que no has publicado?')) return;
+    storage.set('localStorage', DRAFT, null);
+    this.stale.set(false);
+    this.ready.set(false);
+    this.load();
+  }
+}

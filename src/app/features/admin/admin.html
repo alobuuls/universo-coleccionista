@@ -1,0 +1,117 @@
+<div class="page">
+  @if (!logged()) {
+    <form class="login" (submit)="login($event, pass.value)">
+      <h1>Panel de la tienda</h1>
+      <mat-form-field>
+        <mat-label>Contraseña</mat-label>
+        <input matInput #pass type="password" autocomplete="current-password" autofocus />
+      </mat-form-field>
+      @if (wrong()) {
+        <p class="error" role="alert">La contraseña no es correcta.</p>
+      }
+      <button mat-flat-button type="submit">Entrar</button>
+    </form>
+  } @else if (failed()) {
+    <p role="alert">No se pudo leer public/data/db.json.</p>
+  } @else if (ready()) {
+    <div class="head">
+      <h1>Panel de la tienda</h1>
+      <button mat-button type="button" (click)="logout()"><mat-icon>logout</mat-icon> Salir</button>
+    </div>
+
+    @if (pending()) {
+      <div class="pending" role="status">
+        <p>
+          <strong>Tienes cambios sin publicar.</strong>
+          Descarga el db.json, reemplaza el de public/data y vuelve a publicar la tienda.
+          @if (stale()) {
+            <br />Ojo: el db.json publicado cambió desde que empezaste este borrador.
+          }
+        </p>
+        <button mat-flat-button type="button" (click)="download()"><mat-icon>download</mat-icon> Descargar db.json</button>
+        <button mat-button type="button" (click)="discard()">Descartar cambios</button>
+      </div>
+    }
+
+    <mat-tab-group>
+      <mat-tab label="Productos">
+        <div class="tools">
+          <mat-form-field class="search" subscriptSizing="dynamic">
+            <mat-label>Buscar por nombre o id</mat-label>
+            <input matInput #q type="search" [value]="query()" (input)="query.set(q.value); limit.set(30)" />
+          </mat-form-field>
+          <mat-button-toggle-group aria-label="Filtrar" [value]="filter()" (change)="filter.set($event.value); limit.set(30)">
+            <mat-button-toggle value="todos">Todos</mat-button-toggle>
+            <mat-button-toggle value="disponibles">Disponibles</mat-button-toggle>
+            <mat-button-toggle value="vendidos">Vendidos</mat-button-toggle>
+            <mat-button-toggle value="sinfoto">Sin foto</mat-button-toggle>
+          </mat-button-toggle-group>
+          <button mat-flat-button type="button" (click)="edit()"><mat-icon>add</mat-icon> Nuevo producto</button>
+          <button mat-stroked-button type="button" (click)="download()"><mat-icon>download</mat-icon> db.json</button>
+        </div>
+
+        <p class="count">{{ filtered().length }} productos</p>
+        <ul class="rows">
+          @for (r of filtered().slice(0, limit()); track $index) {
+            <li [class.sold]="r.sold">
+              <img [src]="photo(r)" alt="" loading="lazy" referrerpolicy="no-referrer" />
+              <div class="data">
+                <strong>{{ r.name }}</strong>
+                <span>{{ r.id }} · {{ price(r) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} · {{ r.category }}</span>
+              </div>
+              <div class="actions">
+                <button mat-stroked-button type="button" (click)="toggleSold(r)">{{ r.sold ? 'Volver a vender' : 'Marcar vendido' }}</button>
+                <button mat-icon-button type="button" (click)="edit(r)" [attr.aria-label]="'Editar ' + r.name"><mat-icon>edit</mat-icon></button>
+                <button mat-icon-button type="button" (click)="remove(r)" [attr.aria-label]="'Eliminar ' + r.name"><mat-icon>delete</mat-icon></button>
+              </div>
+            </li>
+          }
+        </ul>
+        @if (filtered().length > limit()) {
+          <button mat-button type="button" (click)="limit.set(limit() + 30)">Ver más</button>
+        }
+      </mat-tab>
+
+      <mat-tab label="Estadísticas">
+        @let s = stats();
+        <dl class="cards">
+          <div><dt>Productos</dt><dd>{{ s.total }}</dd></div>
+          <div><dt>Disponibles</dt><dd>{{ s.available }}</dd></div>
+          <div><dt>Vendidos</dt><dd>{{ s.sold }}</dd></div>
+          <div><dt>Vendidos este mes</dt><dd>{{ s.soldThisMonth }}</dd></div>
+          <div><dt>Valor disponible</dt><dd>{{ s.availableValue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</dd></div>
+          <div><dt>Total vendido</dt><dd>{{ s.soldValue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</dd></div>
+          <div><dt>Sin foto</dt><dd>{{ s.withoutPhoto }}</dd></div>
+          <div><dt>Visitas a la tienda</dt><dd>{{ visits() ?? '—' }}</dd></div>
+        </dl>
+
+        @if (analytics.code()) {
+          <p>
+            @if (visitsError()) {
+              No se pudo leer el contador. Activa en GoatCounter la opción “Allow adding visitor counts on your website”.
+            }
+            <a mat-stroked-button [href]="'https://' + analytics.code() + '.goatcounter.com'" target="_blank" rel="noopener">
+              Ver visitas por día y por producto
+            </a>
+          </p>
+        } @else {
+          <p>Para contar visitas, crea una cuenta en goatcounter.com y escribe tu código en public/data/estadisticas.json.</p>
+        }
+
+        <div class="groups">
+          @for (g of [{ title: 'Por categoría', list: s.categories }, { title: 'Por colección', list: s.collections }]; track g.title) {
+            <table>
+              <caption>{{ g.title }}</caption>
+              <thead><tr><th scope="col">Nombre</th><th scope="col">Disponibles</th><th scope="col">Vendidos</th></tr></thead>
+              <tbody>
+                @for (row of g.list; track row.name) {
+                  <tr><th scope="row">{{ row.name }}</th><td>{{ row.available }}</td><td>{{ row.sold }}</td></tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+  }
+</div>

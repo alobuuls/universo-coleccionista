@@ -1,0 +1,90 @@
+<div class="page">
+  <button mat-button type="button" class="back" (click)="back()">
+    <mat-icon>arrow_back</mat-icon> Volver
+  </button>
+
+  @if (catalog.loading()) {
+    <div class="layout" aria-hidden="true">
+      <div class="skeleton frame"></div>
+      <div><div class="skeleton line"></div><div class="skeleton line short"></div></div>
+    </div>
+  } @else if (product(); as p) {
+    <!-- @for con track por id: cada producto estrena su propia galería -->
+    @for (item of [p]; track item.id) {
+      <div class="layout">
+        <div class="gallery">
+          @if (item.discount && !item.sold) {
+            <app-deal-pin [discount]="item.discount" />
+          }
+          <app-carousel #gallery class="frame" [images]="item.images" [alt]="item.name" [eager]="true" [transitionName]="catalog.activeId() === item.id ? 'product-image' : ''" />
+          @if (item.images.length > 1) {
+            <div class="thumbs">
+              @for (src of item.images; track $index) {
+                <button type="button" (click)="show($index)" [attr.aria-label]="'Ver foto ' + ($index + 1)">
+                  <img [src]="src" alt="" referrerpolicy="no-referrer" />
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="info">
+          @if (item.referenceImage) {
+            <p class="note">Foto de referencia: el producto puede verse distinto.</p>
+          }
+          <h1>{{ item.name }}</h1>
+          <app-price class="price" [product]="item" />
+          @if (item.discount) {
+            <p class="saving">Ahorras {{ item.price - item.finalPrice | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</p>
+          }
+          @if (item.sold) {
+            <button mat-flat-button type="button" class="buy" disabled>Vendido</button>
+          } @else {
+            <a mat-flat-button class="buy" [href]="whatsapp(item)" target="_blank" rel="noopener" (click)="countBuy(item)">
+              <mat-icon>chat</mat-icon> Comprar por WhatsApp
+            </a>
+          }
+          <div class="actions">
+            <app-share-button [product]="item" />
+            @if (item.sourceUrl) {
+              <a mat-stroked-button class="source" [href]="item.sourceUrl" target="_blank" rel="noopener noreferrer">
+                <mat-icon>open_in_new</mat-icon> {{ item.sourceSimilar ? 'Ver uno parecido en la tienda' : 'Ir al sitio oficial' }}
+              </a>
+            }
+          </div>
+          <dl>
+            @if (item.collection) {
+              <div>
+                <dt>Colección</dt>
+                <dd><a routerLink="/" [queryParams]="{ coleccion: item.collection }">{{ item.collection }}</a></dd>
+              </div>
+            }
+            <div>
+              <dt>Categoría</dt>
+              <dd><a routerLink="/" [queryParams]="{ categoria: item.category }">{{ item.category }}</a></dd>
+            </div>
+            @if (item.weight) {
+              <div><dt>Peso</dt><dd>{{ item.weight }}</dd></div>
+            }
+          </dl>
+        </div>
+      </div>
+    }
+
+    @if (related().length) {
+      <section>
+        <h2>También te puede gustar</h2>
+        <ul>
+          @for (r of related(); track r.id) {
+            <li><app-product-card [product]="r" /></li>
+          }
+        </ul>
+      </section>
+    }
+  } @else {
+    <div class="missing">
+      <h1>Este producto no está en el catálogo</h1>
+      <a mat-flat-button routerLink="/">Ver todos los productos</a>
+    </div>
+  }
+</div>
