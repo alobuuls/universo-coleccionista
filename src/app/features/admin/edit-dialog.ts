@@ -52,6 +52,7 @@ export interface EditData {
           <mat-label>Enlace del sitio oficial</mat-label>
           <input matInput type="url" name="sourceUrl" [(ngModel)]="model.sourceUrl" />
         </mat-form-field>
+        <mat-checkbox name="featured" [(ngModel)]="model.featured">Destacado</mat-checkbox>
         <mat-checkbox name="sold" [(ngModel)]="model.sold">Vendido</mat-checkbox>
         <mat-checkbox name="reference" [(ngModel)]="model.referenceImage">Foto de referencia</mat-checkbox>
       </mat-dialog-content>
@@ -84,6 +85,7 @@ export class EditDialog {
       sourceUrl: m.sourceUrl?.trim() || undefined,
       discount: m.discount ? Math.min(Math.max(m.discount, 0), 90) : undefined,
       sold: m.sold || undefined,
+      featured: m.featured || undefined,
       referenceImage: m.referenceImage || undefined,
       soldAt: m.sold ? (m.soldAt ?? new Date().toISOString().slice(0, 10)) : undefined,
     };

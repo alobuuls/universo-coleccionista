@@ -4,20 +4,26 @@ import { CatalogService } from '../core/catalog.service';
 import { CatalogItem } from '../core/product';
 import { Carousel } from './carousel';
 import { DealPin } from './deal-pin';
+import { LikeButton } from './like-button';
 import { Price } from './price';
 import { ShareButton } from './share-button';
+import { Tag } from './tag';
 
 @Component({
   selector: 'app-product-card',
-  imports: [Carousel, DealPin, Price, ShareButton, RouterLink],
+  imports: [Carousel, DealPin, LikeButton, Price, ShareButton, Tag, RouterLink],
   template: `
-    <article (pointerdown)="activate()" (focusin)="activate()">
+    <article (pointerdown)="activate()" (focusin)="activate()" [class.is-new]="product().tag === 'Nuevo'" [class.is-featured]="product().tag === 'Destacado'" [class.is-last]="product().tag === 'Última unidad'">
       @if (product().sold) {
         <span class="sold">Vendido</span>
       } @else if (product().discount) {
         <app-deal-pin [discount]="product().discount" />
       }
+      @if (product().tag; as tag) {
+        <app-tag class="tag" [class.below]="product().discount" [kind]="tag" />
+      }
       <app-share-button class="share" [product]="product()" [compact]="true" />
+      <app-like-button class="like" [product]="product()" [compact]="true" />
       <app-carousel
         [images]="product().images"
         [alt]="product().name"
@@ -42,8 +48,14 @@ import { ShareButton } from './share-button';
     @media (hover: hover) {
       article:hover { translate: 0 -4px; box-shadow: 0 16px 32px -16px rgb(31 27 58 / .28); }
     }
-    .sold { position: absolute; top: 16px; left: 16px; z-index: 2; padding: 5px 12px; border-radius: 999px; background: var(--ink); color: #fff; font-size: .78rem; font-weight: 700; pointer-events: none; }
+    .sold { position: absolute; top: 16px; left: 16px; z-index: 2; padding: 5px 12px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: .78rem; font-weight: 700; pointer-events: none; }
+    .tag { position: absolute; top: 16px; left: 16px; z-index: 2; pointer-events: none; }
+    .tag.below { top: 52px; }
+    .is-new { outline: 3px solid #ff2d55; }
+    .is-featured { outline: 3px solid #b012c4; }
+    .is-last { outline: 3px solid #00897b; }
     .share { position: absolute; top: 14px; right: 14px; z-index: 2; }
+    .like { position: absolute; top: 66px; right: 14px; z-index: 2; }
     app-carousel { border-radius: calc(var(--radius) - 6px); }
     .info { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 12px 6px 6px; border-radius: 8px; }
     h3 {

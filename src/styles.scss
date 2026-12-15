@@ -3,32 +3,43 @@
 
 // Paleta única de la tienda: cambia estos valores para cambiar toda la app.
 :root {
-  --bg: #f5f4f9;
-  --surface: #ffffff;
-  --ink: #1f1b3a;
-  --muted: #625f78;
-  --line: #e4e2ee;
-  --brand: #5b3fd9;
-  --brand-soft: #ece8fb;
+  --bg: light-dark(#f5f4f9, #12101c);
+  --surface: light-dark(#ffffff, #1d1a2b);
+  --ink: light-dark(#1f1b3a, #f1eff9);
+  --muted: light-dark(#625f78, #aba7c2);
+  --line: light-dark(#e4e2ee, #322e47);
+  --brand: light-dark(#5b3fd9, #b4a2ff);
+  --brand-soft: light-dark(#ece8fb, #2c2648);
   --accent: #ffb547;
+  --on-accent: #1f1b3a;
+  --on-brand: light-dark(#ffffff, #1b1242);
+  --footer: light-dark(#1f1b3a, #0b0a13);
+  --warning: light-dark(#fff0d6, #46371a);
+  --danger: light-dark(#b3261e, #ffb4ab);
+  --shimmer-a: light-dark(#e9e7f1, #242036);
+  --shimmer-b: light-dark(#f7f6fb, #302b47);
   --radius: 20px;
   --ease: cubic-bezier(.2, .8, .2, 1);
   --font-display: 'Bricolage Grotesque Variable', sans-serif;
   --font-body: 'Figtree Variable', sans-serif;
 }
 
+// Sin elección se sigue al sistema; el botón del encabezado fija claro u oscuro.
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
 html {
-  color-scheme: light;
+  color-scheme: light dark;
   @include mat.theme((
-    color: (theme-type: light, primary: mat.$violet-palette),
+    color: (theme-type: color-scheme, primary: mat.$violet-palette),
     typography: (brand-family: 'Bricolage Grotesque Variable', plain-family: 'Figtree Variable'),
     density: 0,
   ));
   @include mat.theme-overrides((
-    primary: #5b3fd9,
-    surface: #ffffff,
-    surface-container: #ffffff,
-    on-surface: #1f1b3a,
+    primary: light-dark(#5b3fd9, #b4a2ff),
+    surface: light-dark(#ffffff, #1d1a2b),
+    surface-container: light-dark(#ffffff, #262238),
+    on-surface: light-dark(#1f1b3a, #f1eff9),
   ));
 }
 
@@ -43,7 +54,7 @@ img { display: block; max-width: 100%; }
 .page { width: min(1200px, 100% - 32px); margin-inline: auto; padding-block: 24px 64px; }
 
 .skeleton {
-  background: linear-gradient(100deg, #e9e7f1 30%, #f7f6fb 50%, #e9e7f1 70%) 0 0 / 300% 100%;
+  background: linear-gradient(100deg, var(--shimmer-a) 30%, var(--shimmer-b) 50%, var(--shimmer-a) 70%) 0 0 / 300% 100%;
   animation: shimmer 1.3s linear infinite;
 }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
@@ -63,4 +74,4 @@ img { display: block; max-width: 100%; }
 }
 
 .option { display: flex; align-items: center; gap: 10px; }
-.option-cover { width: 28px; height: 28px; flex: none; border-radius: 8px; object-fit: contain; }
+.option-cover { background: #fff; width: 28px; height: 28px; flex: none; border-radius: 8px; object-fit: contain; }

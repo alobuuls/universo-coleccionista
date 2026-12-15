@@ -19,7 +19,7 @@ input::-webkit-search-cancel-button { display: none; }
   background: var(--surface); color: var(--brand); border: 3px solid var(--surface);
   transition: border-color .25s, border-radius .3s var(--ease);
 }
-.thumb img { width: 100%; height: 100%; object-fit: contain; }
+.thumb img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .shelf button:hover .thumb { border-radius: 38px; }
 .shelf button.on { color: var(--ink); }
 .shelf button.on .thumb { border-color: var(--brand); border-radius: 38px; }
@@ -52,3 +52,12 @@ mat-form-field { --mat-form-field-outlined-container-shape: 14px; }
 .more i:nth-child(3) { animation-delay: .3s; }
 @keyframes bounce { to { opacity: .25; translate: 0 -6px; } }
 @media (hover: hover) { .shelf { scrollbar-width: thin; } }
+
+.shelf button { position: relative; }
+.total {
+  position: absolute; top: -6px; right: 2px; z-index: 1; min-width: 22px; height: 22px; padding: 0 6px;
+  display: grid; place-items: center; border: 2px solid var(--bg); border-radius: 999px;
+  background: var(--brand-soft); color: var(--brand); font-size: .72rem; font-weight: 700;
+}
+
+.suggest-title { font-size: 1.4rem; margin-bottom: 16px; }

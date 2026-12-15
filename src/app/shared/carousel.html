@@ -14,6 +14,8 @@
       />
       @if (link(); as to) {
         <a class="cover" [routerLink]="to" tabindex="-1" aria-hidden="true"></a>
+      } @else if (zoomable()) {
+        <button type="button" class="cover zoom" (click)="zoom.emit($index)" [attr.aria-label]="'Ampliar foto ' + ($index + 1)"></button>
       }
     </div>
   }

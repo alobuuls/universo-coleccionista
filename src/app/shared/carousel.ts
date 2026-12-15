@@ -1,4 +1,4 @@
-import { Component, ElementRef, input, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, ElementRef, input, output, signal, viewChild } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { PLACEHOLDER } from '../core/product';
@@ -17,12 +17,28 @@ export class Carousel {
   readonly link = input<string[] | null>(null);
   readonly eager = input(false);
   readonly transitionName = input('');
+  /** Tocar la imagen pide verla en grande. */
+  readonly zoomable = input(false);
+  readonly zoom = output<number>();
+  /** Foto con la que abre. */
+  readonly start = input(0);
 
-  protected readonly index = signal(0);
+  readonly index = signal(0);
   /** Foto más lejana visitada: solo se descargan hasta la siguiente. */
   protected readonly reached = signal(0);
   protected readonly loaded = signal<ReadonlySet<number>>(new Set());
   private readonly track = viewChild.required<ElementRef<HTMLElement>>('track');
+
+  constructor() {
+    afterNextRender(() => {
+      const i = this.start();
+      if (!i) return;
+      const el = this.track().nativeElement;
+      this.index.set(i);
+      this.reached.set(i);
+      el.scrollLeft = el.clientWidth * i;
+    });
+  }
 
   go(i: number) {
     this.reached.update((r) => Math.max(r, i));

@@ -6,10 +6,11 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { STORE_NAME } from '../core/contact';
 import { CatalogItem } from '../core/product';
+import { SocialIcon } from './social-icon';
 
 @Component({
   selector: 'app-share-button',
-  imports: [MatButtonModule, MatIconModule, MatMenuModule],
+  imports: [MatButtonModule, MatIconModule, MatMenuModule, SocialIcon],
   template: `
     @if (compact()) {
       <button mat-icon-button type="button" class="round" [matMenuTriggerFor]="menu" [attr.aria-label]="'Compartir ' + product().name">
@@ -21,19 +22,20 @@ import { CatalogItem } from '../core/product';
       </button>
     }
     <mat-menu #menu="matMenu">
-      <a mat-menu-item [href]="whatsapp()" target="_blank" rel="noopener"><mat-icon>chat</mat-icon>WhatsApp</a>
-      <a mat-menu-item [href]="facebook()" target="_blank" rel="noopener"><mat-icon>thumb_up</mat-icon>Facebook</a>
+      <a mat-menu-item [href]="whatsapp()" target="_blank" rel="noopener"><app-social-icon matMenuItemIcon name="whatsapp" />WhatsApp</a>
+      <a mat-menu-item [href]="facebook()" target="_blank" rel="noopener"><app-social-icon matMenuItemIcon name="facebook" />Facebook</a>
       @if (canShare) {
-        <button mat-menu-item type="button" (click)="native()"><mat-icon>photo_camera</mat-icon>Instagram y más</button>
+        <button mat-menu-item type="button" (click)="native()"><app-social-icon matMenuItemIcon name="instagram" />Instagram y más</button>
       } @else {
-        <button mat-menu-item type="button" (click)="copy('Enlace copiado. Pégalo en Instagram.')"><mat-icon>photo_camera</mat-icon>Copiar para Instagram</button>
+        <button mat-menu-item type="button" (click)="copy('Enlace copiado. Pégalo en Instagram.')"><app-social-icon matMenuItemIcon name="instagram" />Copiar para Instagram</button>
       }
       <button mat-menu-item type="button" (click)="copy('Enlace copiado')"><mat-icon>link</mat-icon>Copiar enlace</button>
     </mat-menu>
   `,
   styles: `
-    .round { background: rgb(255 255 255 / .94); box-shadow: 0 2px 10px rgb(31 27 58 / .16); }
+    .round { background: var(--surface); box-shadow: 0 2px 10px rgb(31 27 58 / .16); }
     .wide { width: 100%; height: 48px; }
+    app-social-icon[matMenuItemIcon] { margin-right: 12px; vertical-align: middle; }
   `,
 })
 export class ShareButton {

@@ -149,6 +149,11 @@ export default class Admin {
     this.undoable(sold ? 'Marcado como vendido' : 'Disponible de nuevo', this.rows().map((r) => (r === row ? next : r)));
   }
 
+  protected toggleFeatured(row: Row) {
+    const next: Row = { ...row, featured: row.featured ? undefined : true };
+    this.undoable(next.featured ? 'Marcado como destacado' : 'Ya no es destacado', this.rows().map((r) => (r === row ? next : r)));
+  }
+
   protected remove(row: Row) {
     this.undoable('Producto eliminado', this.rows().filter((r) => r !== row));
   }

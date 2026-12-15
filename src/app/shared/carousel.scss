@@ -9,7 +9,7 @@ img.ready { opacity: 1; }
 .arrow {
   position: absolute; top: calc(50% - 18px); width: 36px; height: 36px; padding: 0;
   display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer;
-  background: rgb(255 255 255 / .92); color: var(--ink); box-shadow: 0 2px 10px rgb(31 27 58 / .16);
+  background: var(--surface); color: var(--ink); box-shadow: 0 2px 10px rgb(31 27 58 / .16);
   opacity: 0; transition: opacity .2s;
 }
 .prev { left: 8px; }
@@ -22,3 +22,4 @@ img.ready { opacity: 1; }
 .dots button { width: auto; height: 20px; padding: 0 3px; border: 0; background: none; cursor: pointer; }
 .dots button::after { content: ''; display: block; width: 7px; height: 7px; border-radius: 9px; background: rgb(31 27 58 / .28); transition: width .25s var(--ease), background .25s; }
 .dots button.on::after { width: 18px; background: var(--brand); }
+.zoom { width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }

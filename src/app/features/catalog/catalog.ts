@@ -5,14 +5,17 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { CatalogService, PAGE_SIZE } from '../../core/catalog.service';
-import { countBy, filterProducts, Filters, normalize, Sort } from '../../core/catalog.utils';
+import { countBy, filterProducts, Filters, normalize, Sort, suggest } from '../../core/catalog.utils';
+import { STORE_NAME } from '../../core/contact';
+import { Seo } from '../../core/seo';
 import { ProductCard } from '../../shared/product-card';
 
 @Component({
   selector: 'app-catalog',
-  imports: [ProductCard, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [ProductCard, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule],
   templateUrl: './catalog.html',
   styleUrl: './catalog.scss',
 })
@@ -23,19 +26,24 @@ export class Catalog {
   // Los filtros viven en la URL: se pueden compartir y sobreviven al botón "atrás".
   readonly q = input<string>();
   readonly coleccion = input<string>();
-  readonly categoria = input<string>();
+  /** Uno o varios: ?categoria=Llavero&categoria=Hogar */
+  readonly categoria = input<string | string[]>();
+  readonly tienda = input<string | string[]>();
   readonly orden = input<Sort>();
 
   protected readonly filters = computed<Filters>(() => ({
     q: this.q() ?? '',
     collection: this.coleccion() ?? '',
-    category: this.categoria() ?? '',
+    categories: [this.categoria() ?? []].flat(),
+    stores: [this.tienda() ?? []].flat(),
     sort: this.orden() ?? 'recientes',
   }));
 
   protected readonly results = computed(() => filterProducts(this.catalog.products(), this.filters()));
+  protected readonly suggestions = computed(() => (this.results().length ? [] : suggest(this.catalog.products(), this.filters())));
   protected readonly collections = computed(() => countBy(this.catalog.products(), 'collection'));
   protected readonly categories = computed(() => countBy(this.catalog.products(), 'category'));
+  protected readonly stores = computed(() => countBy(this.catalog.products(), 'stores'));
   // Imágenes elegidas a mano en public/data/portadas.json; si falta, se usa la precargada.
   private readonly covers = httpResource<Record<string, Record<string, string>>>(() => 'data/portadas.json');
 
@@ -52,7 +60,7 @@ export class Catalog {
 
   protected readonly filtered = computed(() => {
     const f = this.filters();
-    return !!(f.q || f.collection || f.category);
+    return !!(f.q || f.collection || f.categories.length || f.stores.length);
   });
 
   // Scroll infinito: empieza con 25 y suma 25 al acercarse al final.
@@ -65,6 +73,13 @@ export class Catalog {
   private readonly sentinel = viewChild<ElementRef<HTMLElement>>('sentinel');
 
   constructor() {
+    inject(Seo).set({
+      title: STORE_NAME,
+      description: 'Llaveros, cajas sorpresa y artículos de colección de Harry Potter, One Piece, Naruto, Disney, Sanrio y más en Colombia.',
+      keywords: ['coleccionables', 'llaveros', 'cajas sorpresa', 'Harry Potter', 'One Piece', 'Naruto', 'Disney', 'Sanrio', 'Miniso', 'Colombia'],
+      image: 'img/compartir.png',
+      path: '',
+    });
     effect((onCleanup) => {
       const el = this.sentinel()?.nativeElement;
       const count = this.visible();
@@ -84,9 +99,9 @@ export class Catalog {
     });
   }
 
-  protected set(param: 'q' | 'coleccion' | 'categoria' | 'orden', value: string) {
+  protected set(param: 'q' | 'coleccion' | 'categoria' | 'tienda' | 'orden', value: string | string[]) {
     this.router.navigate([], {
-      queryParams: { [param]: value || null },
+      queryParams: { [param]: value.length ? value : null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
       // Evita que la página salte arriba en cada tecla o filtro.

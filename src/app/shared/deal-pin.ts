@@ -9,7 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
     :host {
       position: absolute; top: 16px; left: 16px; z-index: 2; pointer-events: none;
       display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px;
-      background: var(--accent); color: var(--ink); font-size: .78rem; font-weight: 700;
+      background: var(--accent); color: var(--on-accent); font-size: .78rem; font-weight: 700;
     }
     mat-icon { width: 15px; height: 15px; font-size: 15px; }
   `,

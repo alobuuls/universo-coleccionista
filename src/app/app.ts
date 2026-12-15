@@ -1,14 +1,20 @@
 import { Component, computed, inject } from '@angular/core';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { MatIconModule } from '@angular/material/icon';
+import { MatBadgeModule } from '@angular/material/badge';
+import { LikesService } from './core/likes';
+import { MatButtonModule } from '@angular/material/button';
+import { MatMenuModule } from '@angular/material/menu';
+import { ThemeService } from './core/theme';
 import { Analytics } from './core/analytics';
 import { CatalogService } from './core/catalog.service';
+import { MatIconModule } from '@angular/material/icon';
+import { SocialIcon } from './shared/social-icon';
 import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/contact';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, MatProgressBarModule, MatIconModule],
+  imports: [RouterOutlet, RouterLink, MatProgressBarModule, MatButtonModule, MatIconModule, MatMenuModule, MatBadgeModule, SocialIcon],
   template: `
     <a class="skip" href="#contenido" (click)="$event.preventDefault(); main.focus()">Ir al contenido</a>
     @if (busy()) {
@@ -19,6 +25,23 @@ import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/c
         <img src="logo.svg" alt="" width="32" height="32" />
         {{ name }}
       </a>
+      <span class="tools">
+      <a mat-icon-button routerLink="/favoritos" [matBadge]="liked()" [matBadgeHidden]="!liked()" matBadgeSize="medium" aria-hidden="false"
+        [attr.aria-label]="'Mis me gusta: ' + liked()">
+        <mat-icon>favorite</mat-icon>
+      </a>
+      <button mat-icon-button type="button" [matMenuTriggerFor]="themes" aria-label="Cambiar tema">
+        <mat-icon>{{ icon() }}</mat-icon>
+      </button>
+      <mat-menu #themes="matMenu">
+        @for (o of options; track o.value) {
+          <button mat-menu-item type="button" (click)="theme.set(o.value)" [attr.aria-current]="theme.theme() === o.value">
+            <mat-icon>{{ o.icon }}</mat-icon>
+            {{ o.label }} @if (theme.theme() === o.value) { ✓ }
+          </button>
+        }
+      </mat-menu>
+      </span>
     </header>
     <main #main id="contenido" tabindex="-1">
       <router-outlet />
@@ -26,19 +49,20 @@ import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/c
     <footer>
       <p>{{ name }}</p>
       <ul>
-        <li><a [href]="whatsapp" target="_blank" rel="noopener"><mat-icon aria-hidden="true">chat</mat-icon> WhatsApp {{ phone }}</a></li>
-        <li><a [href]="facebook" target="_blank" rel="noopener"><mat-icon aria-hidden="true">thumb_up</mat-icon> Facebook</a></li>
-        <li><a [href]="instagram" target="_blank" rel="noopener"><mat-icon aria-hidden="true">photo_camera</mat-icon> Instagram</a></li>
+        <li><a [href]="whatsapp" target="_blank" rel="noopener"><app-social-icon name="whatsapp" /> WhatsApp {{ phone }}</a></li>
+        <li><a [href]="facebook" target="_blank" rel="noopener"><app-social-icon name="facebook" /> Facebook</a></li>
+        <li><a [href]="instagram" target="_blank" rel="noopener"><app-social-icon name="instagram" /> Instagram</a></li>
       </ul>
       <small>&#64;universo_coleccionista.shop</small>
     </footer>
   `,
   styles: `
-    header { width: min(1200px, 100% - 32px); margin-inline: auto; padding-top: 20px; }
+    header { width: min(1200px, 100% - 32px); margin-inline: auto; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .tools { display: flex; align-items: center; gap: 4px; }
     .brand { display: inline-flex; align-items: center; gap: 10px; font: 800 1.35rem var(--font-display); }
     :host { display: flex; flex-direction: column; min-height: 100vh; }
     main { flex: 1; outline: none; }
-    footer { background: var(--ink); color: #fff; padding: 32px 16px; text-align: center; }
+    footer { background: var(--footer); color: #fff; padding: 32px 16px; text-align: center; }
     footer p { margin: 0 0 12px; font: 700 1.2rem var(--font-display); }
     footer ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; list-style: none; margin: 0 0 12px; padding: 0; }
     footer a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
@@ -52,6 +76,13 @@ import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/c
 })
 export class App {
   protected readonly name = STORE_NAME;
+  protected readonly theme = inject(ThemeService);
+  protected readonly options = [
+    { value: 'light', label: 'Claro', icon: 'light_mode' },
+    { value: 'dark', label: 'Oscuro', icon: 'dark_mode' },
+    { value: 'auto', label: 'Como el sistema', icon: 'brightness_auto' },
+  ] as const;
+  protected readonly icon = computed(() => this.options.find((o) => o.value === this.theme.theme())!.icon);
   protected readonly phone = WHATSAPP.label;
   protected readonly whatsapp = whatsappUrl('Hola, quiero más información.');
   protected readonly facebook = FACEBOOK;
@@ -61,6 +92,9 @@ export class App {
   constructor() {
     inject(Analytics).start();
   }
+
+  private readonly likes = inject(LikesService);
+  protected readonly liked = computed(() => this.likes.pick(this.catalog.products()).length);
 
   protected readonly busy = computed(
     () => this.catalog.loading() || !!this.router.currentNavigation(),

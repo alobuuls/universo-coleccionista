@@ -76,3 +76,11 @@ archivo en `public/`) junto a cada nombre. Vacío = imagen precargada. Puedes ag
 
 Al publicarlo, configura tu hosting para que las rutas desconocidas sirvan `index.html`.
 En modo desarrollo, la consola puede mostrar "Transition was skipped" al filtrar; es inofensivo.
+
+## Destacados
+
+Agrega `"featured": true` al producto en `db.json`, o usa la estrella en `/admin`.
+
+## Nombres con paréntesis
+
+La tienda oculta lo que va entre paréntesis en todos los productos y junta los que quedan con el mismo nombre y precio. En `/admin` se ve el nombre completo.

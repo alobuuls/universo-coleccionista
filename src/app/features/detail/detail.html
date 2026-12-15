@@ -16,7 +16,7 @@
           @if (item.discount && !item.sold) {
             <app-deal-pin [discount]="item.discount" />
           }
-          <app-carousel #gallery class="frame" [images]="item.images" [alt]="item.name" [eager]="true" [transitionName]="catalog.activeId() === item.id ? 'product-image' : ''" />
+          <app-carousel #gallery class="frame" [images]="item.images" [alt]="item.name" [eager]="true" [transitionName]="catalog.activeId() === item.id ? 'product-image' : ''" [zoomable]="true" (zoom)="enlarge(item, $event)" />
           @if (item.images.length > 1) {
             <div class="thumbs">
               @for (src of item.images; track $index) {
@@ -32,19 +32,28 @@
           @if (item.referenceImage) {
             <p class="note">Foto de referencia: el producto puede verse distinto.</p>
           }
+          @if (item.tag) {
+            <app-tag class="tag" [kind]="item.tag" />
+          }
           <h1>{{ item.name }}</h1>
           <app-price class="price" [product]="item" />
           @if (item.discount) {
             <p class="saving">Ahorras {{ item.price - item.finalPrice | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</p>
           }
+          @if (item.stock === 1) {
+            <p class="stock last"><mat-icon aria-hidden="true">local_fire_department</mat-icon> ¡Queda solo 1!</p>
+          } @else if (item.stock > 1) {
+            <p class="stock">Quedan {{ item.stock }}</p>
+          }
           @if (item.sold) {
             <button mat-flat-button type="button" class="buy" disabled>Vendido</button>
           } @else {
-            <a mat-flat-button class="buy" [href]="whatsapp(item)" target="_blank" rel="noopener" (click)="countBuy(item)">
-              <mat-icon>chat</mat-icon> Comprar por WhatsApp
+            <a mat-flat-button class="buy whatsapp" [href]="whatsapp(item)" target="_blank" rel="noopener" (click)="countBuy(item)">
+              <app-social-icon name="whatsapp" [mono]="true" /> Comprar por WhatsApp
             </a>
           }
           <div class="actions">
+            <app-like-button [product]="item" />
             <app-share-button [product]="item" />
             @if (item.sourceUrl) {
               <a mat-stroked-button class="source" [href]="item.sourceUrl" target="_blank" rel="noopener noreferrer">

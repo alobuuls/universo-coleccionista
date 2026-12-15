@@ -1,4 +1,4 @@
-import { countBy, filterProducts, Filters, toCatalog } from './catalog.utils';
+import { countBy, filterProducts, Filters, suggest, toCatalog } from './catalog.utils';
 import { CatalogItem, Product } from './product';
 
 const product = (over: Partial<Product> & { date?: string }): Product & { date?: string } => ({
@@ -6,12 +6,72 @@ const product = (over: Partial<Product> & { date?: string }): Product & { date?:
   collection: null, weight: null, images: ['a.svg'], ...over,
 });
 const item = (over: Partial<Product>): CatalogItem => toCatalog([product(over)])[0];
-const none: Filters = { q: '', collection: '', category: '', sort: 'recientes' };
+const none: Filters = { q: '', collection: '', categories: [], stores: [], sort: 'recientes' };
 
 describe('catálogo', () => {
-  it('muestra los repetidos por separado, aunque compartan id', () => {
-    const result = toCatalog([product({ id: '1' }), product({ id: '1' })]);
-    expect(result.map((p) => p.id)).toEqual(['1', '1-2']);
+  it('une los repetidos y cuenta las unidades disponibles', () => {
+    const result = toCatalog([product({ id: '1' }), product({ id: '2' }), product({ id: '3', sold: true })]);
+    expect(result).toHaveLength(1);
+    expect(result[0].stock).toBe(2);
+    expect(result[0].ids).toEqual(['1', '2', '3']);
+    expect(result[0].sold).toBe(false);
+  });
+
+  it('solo queda vendido cuando se vendieron todas las unidades', () => {
+    expect(toCatalog([product({ id: '1', sold: true })])[0]).toMatchObject({ sold: true, stock: 0 });
+  });
+
+  it('junta las sedes en una sola tienda', () => {
+    expect(item({ store: 'Miniso Mall Plaza' }).stores).toEqual(['Miniso']);
+    expect(item({ store: 'Pepe Ganga Galerías' }).stores).toEqual(['Pepe Ganga']);
+  });
+
+  it('solo es destacado lo marcado con featured', () => {
+    expect(item({ featured: true }).tag).toBe('Destacado');
+    expect(item({}).tag).toBe('Nuevo');
+  });
+
+  it('sin resultados sugiere lo más parecido y disponible', () => {
+    const list = toCatalog([
+      product({ id: '1', name: 'Vaso', category: 'Hogar' }),
+      product({ id: '2', name: 'Llavero Luna', category: 'Llavero' }),
+      product({ id: '3', name: 'Llavero Ron', category: 'Llavero', sold: true }),
+    ]);
+    const result = suggest(list, { q: 'llaverox', collection: '', categories: [], stores: [], sort: 'recientes' });
+    expect(result.map((p) => p.id)).toEqual(['2', '1']);
+  });
+
+  it('marca "Última unidad" solo en algunos de los que tienen una', () => {
+    const many = Array.from({ length: 60 }, (_, i) => product({ id: `p${i}`, name: `Cosa ${i}` }));
+    const twice = [product({ id: 'a', name: 'Doble' }), product({ id: 'b', name: 'Doble' })];
+    const list = toCatalog([...many, ...twice]);
+    const last = list.filter((p) => p.tag === 'Última unidad');
+    expect(last.length).toBeGreaterThan(0);
+    expect(last.length).toBeLessThan(30);
+    expect(last.every((p) => p.stock === 1)).toBe(true);
+  });
+
+  it('oculta lo que va entre paréntesis y junta las unidades', () => {
+    const [box, ...rest] = toCatalog([
+      product({ id: '1', category: 'Imán', name: 'Caja sorpresa imán Naruto (Kakashi) shippuden' }),
+      product({ id: '2', category: 'Imán', name: 'Caja sorpresa imán Naruto (Naruto) shippuden' }),
+    ]);
+    expect(rest).toEqual([]);
+    expect([box.name, box.stock]).toEqual(['Caja sorpresa imán Naruto shippuden', 2]);
+  });
+
+  it('también lo oculta fuera de las cajas sorpresa', () => {
+    expect(item({ name: 'Gorro Marvel (capitán)', category: 'Ropa' }).name).toBe('Gorro Marvel');
+  });
+
+  it('los contadores suman todas las unidades, también las repetidas', () => {
+    const list = toCatalog([
+      product({ id: '1', name: 'Pin', collection: 'Naruto' }),
+      product({ id: '2', name: 'Pin', collection: 'Naruto' }),
+      product({ id: '3', name: 'Pin', collection: 'Naruto', sold: true }),
+    ]);
+    expect(countBy(list, 'collection')[0].count).toBe(2);
+    expect(countBy(list, 'stores')[0].count).toBe(2);
   });
 
   it('limita a 10 imágenes', () => {
@@ -50,20 +110,5 @@ describe('catálogo', () => {
   it('el sourceUrl del db.json manda sobre la lista de enlaces', () => {
     expect(item({ id: 'seed-193' }).sourceUrl).toContain('https://');
     expect(item({ id: 'seed-193', sourceUrl: 'https://a.co/p' }).sourceUrl).toBe('https://a.co/p');
-  });
-
-  it('a los de igual nombre les da portadas distintas', () => {
-    const [a, b] = toCatalog([product({ id: '1', images: ['a.jpg', 'b.jpg'] }), product({ id: '2', images: ['a.jpg'] })]);
-    expect([a.images[0], b.images[0]]).toEqual(['a.jpg', 'b.jpg']);
-  });
-
-  it('si no tienen otra foto, toman una de la misma categoría como referencia', () => {
-    const list = toCatalog([
-      product({ id: '1', images: ['a.jpg'] }),
-      product({ id: '2', images: ['a.jpg'] }),
-      product({ id: '3', name: 'Otro', images: ['c.jpg'] }),
-    ]);
-    expect(list[1].images).toEqual(['c.jpg']);
-    expect(list[1].referenceImage).toBe(true);
   });
 });

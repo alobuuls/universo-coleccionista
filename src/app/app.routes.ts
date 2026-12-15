@@ -11,6 +11,7 @@ export const routes: Routes = [
     title: 'Detalle · Universo Coleccionista',
     loadComponent: () => import('./features/detail/detail').then((m) => m.Detail),
   },
+  { path: 'favoritos', title: 'Mis me gusta · Universo Coleccionista', loadComponent: () => import('./features/favorites/favorites') },
   { path: 'admin', title: 'Panel · Universo Coleccionista', loadComponent: () => import('./features/admin/admin') },
   { path: '**', redirectTo: '' },
 ];

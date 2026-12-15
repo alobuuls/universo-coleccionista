@@ -1,22 +1,27 @@
 import { CurrencyPipe, DOCUMENT, Location } from '@angular/common';
 import { Component, computed, effect, inject, input, viewChild } from '@angular/core';
-import { Title } from '@angular/platform-browser';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { Analytics } from '../../core/analytics';
 import { CatalogService } from '../../core/catalog.service';
 import { buyUrl, STORE_NAME } from '../../core/contact';
 import { CatalogItem } from '../../core/product';
+import { Seo } from '../../core/seo';
 import { Carousel } from '../../shared/carousel';
 import { DealPin } from '../../shared/deal-pin';
+import { LikeButton } from '../../shared/like-button';
+import { Lightbox, LightboxData } from '../../shared/lightbox';
 import { Price } from '../../shared/price';
 import { ProductCard } from '../../shared/product-card';
 import { ShareButton } from '../../shared/share-button';
+import { Tag } from '../../shared/tag';
+import { SocialIcon } from '../../shared/social-icon';
 
 @Component({
   selector: 'app-detail',
-  imports: [Carousel, DealPin, Price, ProductCard, ShareButton, CurrencyPipe, RouterLink, MatButtonModule, MatIconModule],
+  imports: [Carousel, DealPin, LikeButton, Price, ProductCard, ShareButton, SocialIcon, Tag, CurrencyPipe, RouterLink, MatButtonModule, MatIconModule],
   templateUrl: './detail.html',
   styleUrl: './detail.scss',
 })
@@ -28,7 +33,7 @@ export class Detail {
   readonly id = input.required<string>();
   private readonly carousel = viewChild<Carousel>('gallery');
 
-  protected readonly product = computed(() => this.catalog.products().find((p) => p.id === this.id()));
+  protected readonly product = computed(() => this.catalog.products().find((p) => p.ids.includes(this.id())));
   protected readonly related = computed(() => {
     const current = this.product();
     if (!current) return [];
@@ -41,6 +46,17 @@ export class Detail {
   private readonly document = inject(DOCUMENT);
   private readonly analytics = inject(Analytics);
 
+  private readonly dialog = inject(MatDialog);
+
+  protected enlarge(product: CatalogItem, start: number) {
+    this.dialog.open<Lightbox, LightboxData>(Lightbox, {
+      data: { images: product.images, alt: product.name, start },
+      width: 'min(94vw, 88vh)',
+      maxWidth: '94vw',
+      ariaLabel: `Fotos de ${product.name}`,
+    });
+  }
+
   protected countBuy(product: CatalogItem) {
     this.analytics.count({ path: `comprar/${product.id}`, title: product.name, event: true });
   }
@@ -50,10 +66,17 @@ export class Detail {
   }
 
   constructor() {
-    const title = inject(Title);
+    const seo = inject(Seo);
     effect(() => {
       const p = this.product();
-      if (p) title.setTitle(`${p.name} · ${STORE_NAME}`);
+      if (!p) return;
+      seo.set({
+        title: p.name,
+        description: `${p.name} por $${p.finalPrice.toLocaleString('es-CO')} en ${STORE_NAME}.`,
+        keywords: [p.name, p.collection ?? '', p.category, 'coleccionables', 'Colombia'],
+        image: p.images[0],
+        path: `producto/${p.id}`,
+      });
     });
     effect(() => this.catalog.activeId.set(this.id()));
   }

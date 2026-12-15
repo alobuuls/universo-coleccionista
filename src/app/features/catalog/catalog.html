@@ -44,7 +44,9 @@
       </button>
       @for (c of collections(); track c.name) {
         <button type="button" [class.on]="filters().collection === c.name" [attr.aria-pressed]="filters().collection === c.name"
-          (click)="set('coleccion', filters().collection === c.name ? '' : c.name)">
+          (click)="set('coleccion', filters().collection === c.name ? '' : c.name)"
+          [matTooltip]="c.name + ': ' + c.count + (c.count === 1 ? ' unidad' : ' unidades')">
+          <span class="total">{{ c.count }}</span>
           <span class="thumb"><img [src]="cover('colecciones', c.name)" (error)="useDefault($event)" alt="" loading="lazy" referrerpolicy="no-referrer" /></span>
           <span>{{ c.name }}</span>
         </button>
@@ -54,13 +56,20 @@
     <div class="toolbar">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Categoría</mat-label>
-        <mat-select [value]="filters().category" (selectionChange)="set('categoria', $event.value)">
-          <mat-option value="">Todas</mat-option>
+        <mat-select multiple placeholder="Todas" [value]="filters().categories" (selectionChange)="set('categoria', $event.value)">
           @for (c of categories(); track c.name) {
             <mat-option [value]="c.name">
               <span class="option"><img class="option-cover" [src]="cover('categorias', c.name)" (error)="useDefault($event)" alt="" loading="lazy" referrerpolicy="no-referrer" />
               {{ c.name }} ({{ c.count }})</span>
             </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Tienda</mat-label>
+        <mat-select multiple placeholder="Todas" [value]="filters().stores" (selectionChange)="set('tienda', $event.value)">
+          @for (c of stores(); track c.name) {
+            <mat-option [value]="c.name">{{ c.name }} ({{ c.count }})</mat-option>
           }
         </mat-select>
       </mat-form-field>
@@ -100,6 +109,16 @@
         <p>Prueba con otra palabra o quita los filtros.</p>
         <button mat-flat-button type="button" (click)="clear()">Ver todo</button>
       </div>
+      @if (suggestions().length) {
+        <section aria-labelledby="sugerencias">
+          <h2 id="sugerencias" class="suggest-title">También te puede interesar</h2>
+          <ul class="grid">
+            @for (p of suggestions(); track p.id) {
+              <li><app-product-card [product]="p" /></li>
+            }
+          </ul>
+        </section>
+      }
     }
   }
 </div>

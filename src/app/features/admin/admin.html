@@ -61,6 +61,9 @@
               </div>
               <div class="actions">
                 <button mat-stroked-button type="button" (click)="toggleSold(r)">{{ r.sold ? 'Volver a vender' : 'Marcar vendido' }}</button>
+                <button mat-icon-button type="button" (click)="toggleFeatured(r)" [class.star]="r.featured" [attr.aria-pressed]="!!r.featured" [attr.aria-label]="'Destacar ' + r.name">
+                  <mat-icon>{{ r.featured ? 'star' : 'star_outline' }}</mat-icon>
+                </button>
                 <button mat-icon-button type="button" (click)="edit(r)" [attr.aria-label]="'Editar ' + r.name"><mat-icon>edit</mat-icon></button>
                 <button mat-icon-button type="button" (click)="remove(r)" [attr.aria-label]="'Eliminar ' + r.name"><mat-icon>delete</mat-icon></button>
               </div>
