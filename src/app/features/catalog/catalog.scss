@@ -1,3 +1,24 @@
+.promo {
+  position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
+  margin-bottom: 24px; padding: 20px 24px; border-radius: var(--radius); color: #fff;
+  background: linear-gradient(110deg, #9d1330, #d11a3f 55%, #b3123a); box-shadow: 0 10px 30px rgb(157 19 48 / .35);
+}
+.promo > div { position: relative; z-index: 1; }
+.promo h2 { margin: 0; font: 800 clamp(1.5rem, 4.5vw, 2.4rem) / 1.1 var(--font-display); letter-spacing: -.01em; }
+.promo p { margin: 6px 0 0; max-width: 52ch; opacity: .92; }
+.promo button {
+  position: relative; z-index: 1; padding: 12px 26px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); font: 800 1rem var(--font-body); transition: transform .2s var(--ease), box-shadow .2s;
+}
+.promo button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgb(0 0 0 / .3); }
+.promo button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.flake { position: absolute; color: #fff; opacity: .14; pointer-events: none; }
+.flake.a { width: 120px; height: 120px; font-size: 120px; right: 140px; top: -30px; }
+.flake.b { width: 70px; height: 70px; font-size: 70px; left: 46%; bottom: -18px; }
+@media (prefers-reduced-motion: no-preference) {
+  .promo { animation: promo-in .6s var(--ease) both; }
+  @keyframes promo-in { from { opacity: 0; transform: translateY(-8px); } }
+}
 h1 { font-size: clamp(1.7rem, 4vw, 2.6rem); font-weight: 800; margin-bottom: 20px; }
 
 .search {

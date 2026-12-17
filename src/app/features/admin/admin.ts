@@ -6,15 +6,18 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Analytics } from '../../core/analytics';
 import { normalize } from '../../core/catalog.utils';
-import { finalPrice, nextId, realPhotos, Row, salesByDay, stats, today, toFile } from './admin.utils';
+import { finalPrice, nextId, planRounding, realPhotos, Row, salesByDay, stats, today, toFile } from './admin.utils';
 import { Bars } from './bars';
 import { EditDialog, EditData } from './edit-dialog';
 import { publishDb } from './github';
+import { Ranking } from './ranking';
+import { RoundDialog } from './round-dialog';
 import { ADMIN_PASSWORD } from './password';
 
 const DRAFT = 'admin-borrador';
@@ -38,7 +41,7 @@ const storage = {
 
 @Component({
   selector: 'app-admin',
-  imports: [CurrencyPipe, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatTabsModule, Bars],
+  imports: [CurrencyPipe, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatTabsModule, Bars, Ranking],
   templateUrl: './admin.html',
   styleUrl: './admin.scss',
 })
@@ -69,6 +72,15 @@ export default class Admin {
         (f === 'todos' || (f === 'vendidos' ? r.sold : f === 'disponibles' ? !r.sold : !realPhotos(r).length)) &&
         normalize(`${r.id} ${r.name} ${r.collection ?? ''} ${r.category}`).includes(q),
     );
+  });
+  protected readonly counts = computed(() => {
+    const rows = this.rows();
+    return {
+      todos: rows.length,
+      disponibles: rows.filter((r) => !r.sold).length,
+      vendidos: rows.filter((r) => r.sold).length,
+      sinfoto: rows.filter((r) => !realPhotos(r).length).length,
+    };
   });
   protected readonly stats = computed(() => stats(this.rows()));
 
@@ -246,6 +258,28 @@ export default class Admin {
   protected toggleFeatured(row: Row) {
     const next: Row = { ...row, featured: row.featured ? undefined : true };
     this.undoable(next.featured ? 'Marcado como destacado' : 'Ya no es destacado', this.rows().map((r) => (r === row ? next : r)));
+  }
+
+  protected toggleNew(row: Row) {
+    const next: Row = { ...row, new: row.new ? undefined : true };
+    this.undoable(next.new ? 'Marcado como nuevo' : 'Ya no es nuevo', this.rows().map((r) => (r === row ? next : r)));
+  }
+
+  /** Muestra qué precios cambiarían y, si se acepta, los cambia todos a la vez (se puede deshacer). */
+  protected roundPrices() {
+    const changes = planRounding(this.rows());
+    if (!changes.length) {
+      this.snack.open('Todos los precios ya terminan en 900.', undefined, { duration: 3000 });
+      return;
+    }
+    this.dialog
+      .open<RoundDialog, typeof changes, boolean>(RoundDialog, { data: changes, width: '560px', maxWidth: '95vw' })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        const byRow = new Map(changes.map((c) => [c.row, c.to]));
+        this.undoable(`${changes.length} precios ahora terminan en 900`, this.rows().map((r) => (byRow.has(r) ? { ...r, price: byRow.get(r)! } : r)));
+      });
   }
 
   protected remove(row: Row) {

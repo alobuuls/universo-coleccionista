@@ -14,97 +14,141 @@
   } @else if (failed()) {
     <p role="alert">No se pudo leer public/data/db.json.</p>
   } @else if (ready()) {
-    <div class="head">
-      <h1>Panel de la tienda</h1>
-      <span>
-        <button mat-button type="button" (click)="showToken.set(!showToken())"><mat-icon>cloud_upload</mat-icon> {{ token() ? 'GitHub conectado' : 'Conectar GitHub' }}</button>
+    <header class="top">
+      <div>
+        <h1>Panel de la tienda</h1>
+        <p class="sub">Marca ventas, edita productos y publica los cambios.</p>
+      </div>
+      <div class="top-actions">
+        <a mat-stroked-button href="./" target="_blank" rel="noopener"><mat-icon>storefront</mat-icon> Ver tienda</a>
         <button mat-button type="button" (click)="logout()"><mat-icon>logout</mat-icon> Salir</button>
-      </span>
+      </div>
+    </header>
+
+    <div class="status" [class.pending]="pending()" role="status">
+      @if (pending()) {
+        <mat-icon>edit_note</mat-icon>
+        <p>
+          <strong>Tienes cambios sin publicar</strong>
+          <span>
+            Solo tú los ves hasta que los publiques.
+            @if (stale()) { El db.json publicado cambió desde que empezaste este borrador. }
+          </span>
+        </p>
+        <div class="status-actions">
+          @if (token()) {
+            <button mat-flat-button type="button" [disabled]="publishing()" (click)="publish()">
+              <mat-icon>{{ publishing() ? 'hourglass_top' : 'rocket_launch' }}</mat-icon> {{ publishing() ? 'Publicando…' : 'Publicar en la tienda' }}
+            </button>
+          } @else {
+            <button mat-flat-button type="button" (click)="showToken.set(true)"><mat-icon>link</mat-icon> Conectar GitHub para publicar</button>
+          }
+          <button mat-button type="button" [disabled]="publishing()" (click)="download()"><mat-icon>download</mat-icon> Descargar</button>
+          <button mat-button type="button" [disabled]="publishing()" (click)="discard()">Descartar</button>
+        </div>
+      } @else {
+        <mat-icon class="ok">check_circle</mat-icon>
+        <p>
+          <strong>Todo está publicado</strong>
+          <span>
+            @if (token()) { GitHub conectado. } @else { Para publicar con un clic, conecta GitHub. }
+          </span>
+        </p>
+        <div class="status-actions">
+          <button mat-button type="button" (click)="showToken.set(!showToken())"><mat-icon>settings</mat-icon> {{ token() ? 'Conexión con GitHub' : 'Conectar GitHub' }}</button>
+        </div>
+      }
     </div>
 
     @if (showToken()) {
       <section class="github">
         <h2>Publicar con un clic</h2>
-        <p>
-          Crea en GitHub un token que solo vea este repositorio: <strong>Settings → Developer settings → Fine-grained tokens</strong>,
-          repositorio <code>universo-coleccionista</code>, permiso <strong>Contents: Read and write</strong>. Pégalo aquí; se guarda solo en este navegador.
-        </p>
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-label>Token de GitHub</mat-label>
-          <input matInput #tk type="password" autocomplete="off" [placeholder]="token() ? 'Ya hay uno guardado' : 'github_pat_…'" />
-        </mat-form-field>
-        <button mat-flat-button type="button" (click)="saveToken(tk.value)">Guardar</button>
-        @if (token()) {
-          <button mat-button type="button" (click)="forgetToken()">Quitar token</button>
-        }
+        <ol>
+          <li>En GitHub abre <strong>Settings → Developer settings → Fine-grained tokens</strong> y crea un token.</li>
+          <li>Elige solo el repositorio <code>universo-coleccionista</code> y el permiso <strong>Contents: Read and write</strong>.</li>
+          <li>Pégalo aquí. Se guarda solo en este navegador.</li>
+        </ol>
+        <div class="github-row">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Token de GitHub</mat-label>
+            <input matInput #tk type="password" autocomplete="off" [placeholder]="token() ? 'Ya hay uno guardado' : 'github_pat_…'" />
+          </mat-form-field>
+          <button mat-flat-button type="button" (click)="saveToken(tk.value)">Guardar</button>
+          @if (token()) {
+            <button mat-button type="button" (click)="forgetToken()">Quitar token</button>
+          }
+          <button mat-button type="button" (click)="showToken.set(false)">Cerrar</button>
+        </div>
       </section>
     }
 
-    @if (pending()) {
-      <div class="pending" role="status">
-        <p>
-          <strong>Tienes cambios sin publicar.</strong>
-          @if (token()) {
-            Pulsa "Publicar en la tienda" para que todos los vean.
-          } @else {
-            Conecta GitHub para publicar con un clic, o descarga el db.json y reemplaza el de public/data.
-          }
-          @if (stale()) {
-            <br />Ojo: el db.json publicado cambió desde que empezaste este borrador.
-          }
-        </p>
-        @if (token()) {
-          <button mat-flat-button type="button" [disabled]="publishing()" (click)="publish()">
-            <mat-icon>{{ publishing() ? 'hourglass_top' : 'rocket_launch' }}</mat-icon> {{ publishing() ? 'Publicando…' : 'Publicar en la tienda' }}
-          </button>
-          <button mat-stroked-button type="button" (click)="download()"><mat-icon>download</mat-icon> Descargar db.json</button>
-        } @else {
-          <button mat-flat-button type="button" (click)="showToken.set(true)"><mat-icon>cloud_upload</mat-icon> Conectar GitHub</button>
-          <button mat-stroked-button type="button" (click)="download()"><mat-icon>download</mat-icon> Descargar db.json</button>
-        }
-        <button mat-button type="button" [disabled]="publishing()" (click)="discard()">Descartar cambios</button>
-      </div>
-    }
-
-    <mat-tab-group>
+    <mat-tab-group animationDuration="0ms">
       <mat-tab label="Productos">
+        @let c = counts();
         <div class="tools">
           <mat-form-field class="search" subscriptSizing="dynamic">
-            <mat-label>Buscar por nombre o id</mat-label>
+            <mat-icon matPrefix>search</mat-icon>
+            <mat-label>Buscar por nombre, colección o id</mat-label>
             <input matInput #q type="search" [value]="query()" (input)="query.set(q.value); limit.set(30)" />
           </mat-form-field>
-          <mat-button-toggle-group aria-label="Filtrar" [value]="filter()" (change)="filter.set($event.value); limit.set(30)">
-            <mat-button-toggle value="todos">Todos</mat-button-toggle>
-            <mat-button-toggle value="disponibles">Disponibles</mat-button-toggle>
-            <mat-button-toggle value="vendidos">Vendidos</mat-button-toggle>
-            <mat-button-toggle value="sinfoto">Sin foto</mat-button-toggle>
-          </mat-button-toggle-group>
           <button mat-flat-button type="button" (click)="edit()"><mat-icon>add</mat-icon> Nuevo producto</button>
-          <button mat-stroked-button type="button" (click)="download()"><mat-icon>download</mat-icon> db.json</button>
+          <button mat-icon-button type="button" [matMenuTriggerFor]="more" aria-label="Más acciones"><mat-icon>more_vert</mat-icon></button>
+          <mat-menu #more>
+            <button mat-menu-item type="button" (click)="roundPrices()"><mat-icon>sell</mat-icon> Terminar precios en 900</button>
+            <button mat-menu-item type="button" (click)="download()"><mat-icon>download</mat-icon> Descargar db.json</button>
+          </mat-menu>
+        </div>
+        <div class="filters" role="group" aria-label="Filtrar productos">
+          @for (f of [['todos', 'Todos', c.todos], ['disponibles', 'Disponibles', c.disponibles], ['vendidos', 'Vendidos', c.vendidos], ['sinfoto', 'Sin foto', c.sinfoto]]; track f[0]) {
+            <button type="button" class="pill" [class.on]="filter() === f[0]" [attr.aria-pressed]="filter() === f[0]" (click)="filter.set($any(f[0])); limit.set(30)">
+              {{ f[1] }} <span>{{ f[2] }}</span>
+            </button>
+          }
         </div>
 
-        <p class="count">{{ filtered().length }} productos</p>
         <ul class="rows">
           @for (r of filtered().slice(0, limit()); track $index) {
             <li [class.sold]="r.sold">
               <img [src]="photo(r)" alt="" loading="lazy" referrerpolicy="no-referrer" />
               <div class="data">
                 <strong>{{ r.name }}</strong>
-                <span>{{ r.id }} · {{ price(r) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} · {{ r.category }}</span>
+                <div class="meta">
+                  <span class="price">{{ price(r) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+                  @if (price(r) !== r.price) { <s>{{ r.price | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</s> }
+                  <span>{{ r.category }}</span>
+                  <span class="id">{{ r.id }}</span>
+                </div>
+                @if (r.sold || r.featured || r.new || (r.sale ?? r.discount)) {
+                  <div class="chips">
+                    @if (r.sold) { <span class="chip gone">Vendido</span> }
+                    @if (r.featured) { <span class="chip star"><mat-icon>star</mat-icon> Destacado</span> }
+                    @if (r.new) { <span class="chip fresh">Nuevo</span> }
+                    @if (r.sale ?? r.discount) { <span class="chip deal">-{{ r.sale ?? r.discount }}%</span> }
+                  </div>
+                }
               </div>
               <div class="actions">
                 <button mat-stroked-button type="button" (click)="toggleSold(r)">{{ r.sold ? 'Volver a vender' : 'Marcar vendido' }}</button>
-                <button mat-icon-button type="button" (click)="toggleFeatured(r)" [class.star]="r.featured" [attr.aria-pressed]="!!r.featured" [attr.aria-label]="'Destacar ' + r.name">
-                  <mat-icon>{{ r.featured ? 'star' : 'star_outline' }}</mat-icon>
-                </button>
                 <button mat-icon-button type="button" (click)="edit(r)" [attr.aria-label]="'Editar ' + r.name"><mat-icon>edit</mat-icon></button>
-                <button mat-icon-button type="button" (click)="remove(r)" [attr.aria-label]="'Eliminar ' + r.name"><mat-icon>delete</mat-icon></button>
+                <button mat-icon-button type="button" [matMenuTriggerFor]="rowMenu" [matMenuTriggerData]="{ row: r }" [attr.aria-label]="'Más acciones de ' + r.name"><mat-icon>more_vert</mat-icon></button>
               </div>
             </li>
+          } @empty {
+            <li class="empty"><mat-icon>search_off</mat-icon> No hay productos con ese filtro.</li>
           }
         </ul>
+        <mat-menu #rowMenu>
+          <ng-template matMenuContent let-row="row">
+            <button mat-menu-item type="button" (click)="toggleFeatured(row)"><mat-icon>{{ row.featured ? 'star' : 'star_outline' }}</mat-icon> {{ row.featured ? 'Quitar destacado' : 'Destacar' }}</button>
+            <button mat-menu-item type="button" (click)="toggleNew(row)"><mat-icon>fiber_new</mat-icon> {{ row.new ? 'Quitar "Nuevo"' : 'Marcar como nuevo' }}</button>
+            <button mat-menu-item type="button" class="danger" (click)="remove(row)"><mat-icon>delete</mat-icon> Eliminar</button>
+          </ng-template>
+        </mat-menu>
         @if (filtered().length > limit()) {
-          <button mat-button type="button" (click)="limit.set(limit() + 30)">Ver más</button>
+          <div class="more">
+            <p>Mostrando {{ limit() }} de {{ filtered().length }}</p>
+            <button mat-stroked-button type="button" (click)="limit.set(limit() + 30)">Ver 30 más</button>
+          </div>
         }
       </mat-tab>
 
@@ -177,6 +221,13 @@
           </p>
         }
 
+        <h2 class="sales-title">Qué se vende más</h2>
+        <div class="groups charts">
+          <div class="panel"><h3>Vendidos por categoría</h3><app-ranking [items]="s.categories" /></div>
+          <div class="panel"><h3>Vendidos por colección</h3><app-ranking [items]="s.collections" /></div>
+        </div>
+
+        <h2 class="sales-title">Detalle en tablas</h2>
         <div class="groups">
           @for (g of [{ title: 'Por categoría', list: s.categories }, { title: 'Por colección', list: s.collections }]; track g.title) {
             <table>

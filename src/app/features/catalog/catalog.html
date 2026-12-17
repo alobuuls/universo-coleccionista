@@ -1,4 +1,17 @@
 <div class="page">
+  @if (promo()) {
+    <section class="promo" aria-labelledby="promo-title">
+      <mat-icon class="flake a" aria-hidden="true">ac_unit</mat-icon>
+      <mat-icon class="flake b" aria-hidden="true">ac_unit</mat-icon>
+      <div>
+        <h2 id="promo-title">Ofertas solo por diciembre</h2>
+        <p>Hasta {{ maxSale() }}% de descuento en {{ saleCount() }} {{ saleCount() === 1 ? 'producto' : 'productos' }}.</p>
+      </div>
+      <button type="button" (click)="set('descuentos', filters().onSale ? '' : '1')">
+        {{ filters().onSale ? 'Ver todo' : 'Ver ofertas' }}
+      </button>
+    </section>
+  }
   <h1>Encuentra tu próximo favorito</h1>
 
   <div class="search" role="search">

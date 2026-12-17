@@ -1,4 +1,4 @@
-import { nextId, Row, salesByDay, stats, toFile } from './admin.utils';
+import { nextId, planRounding, roundPrice, Row, salesByDay, stats, toFile } from './admin.utils';
 
 const row = (over: Partial<Row>): Row => ({
   id: 'seed-001', name: 'A', price: 1000, category: 'C', collection: null, store: '', weight: null, images: [], ...over,
@@ -28,6 +28,12 @@ describe('panel', () => {
 
   it('sin ventas con fecha no hay días', () => {
     expect(salesByDay([row({})]).days).toEqual([]);
+  });
+
+  it('los precios terminan en 900', () => {
+    expect([25000, 51765, 54900, 24900, 13000, 22900, 70000, 49000, 10000].map(roundPrice)).toEqual([24900, 49900, 54900, 24900, 12900, 22900, 69900, 48900, 9900]);
+    expect([0, 500, 900].map(roundPrice)).toEqual([0, 500, 900]);
+    expect(planRounding([row({ price: 25000 }), row({ price: 24900 })]).map((c) => [c.from, c.to])).toEqual([[25000, 24900]]);
   });
 
   it('genera el id siguiente y un JSON válido', () => {

@@ -19,6 +19,26 @@ export const toFile = (rows: Row[]) => `[\n${rows.map((r) => `  ${JSON.stringify
 export const today = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+/**
+ * Precio "psicológico": termina en 900.
+ * - Si ya termina en 900 no se toca (24.900, 54.900).
+ * - Si no, baja al 900 anterior (25.000 → 24.900).
+ * - En precios desde 20.000, si queda a 3.000 o menos por encima de un 4.900 o 9.900, baja a ese (51.765 → 49.900).
+ */
+export function roundPrice(price: number) {
+  if (!(price > 900) || price % 1000 === 900) return price;
+  const floor900 = price - (((price - 900) % 1000) + 1000) % 1000;
+  if (price >= 20000) {
+    const anchor = floor900 - (((floor900 - 4900) % 5000) + 5000) % 5000;
+    if (price - anchor <= 3000) return anchor;
+  }
+  return floor900;
+}
+
+/** Productos cuyo precio cambiaría al terminar en 900. */
+export const planRounding = (rows: Row[]) =>
+  rows.map((row) => ({ row, from: row.price, to: roundPrice(row.price) })).filter((c) => c.from !== c.to);
+
 export interface SalesDay { date: string; count: number; value: number }
 
 /** Ventas por día (todos los días entre la primera venta y hoy, incluso los de cero) y por día de la semana. */
