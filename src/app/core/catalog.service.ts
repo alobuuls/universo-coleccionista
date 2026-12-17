@@ -7,7 +7,7 @@ export const PAGE_SIZE = 25;
 
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
-  private readonly resource = httpResource<Product[]>(() => 'data/db.json');
+  private readonly resource = httpResource<Product[]>(() => ({ url: 'data/db.json', headers: { 'Cache-Control': 'no-cache' } }));
 
   readonly products = computed(() =>
     this.resource.hasValue() ? toCatalog(this.resource.value()) : [],

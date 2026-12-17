@@ -9,8 +9,11 @@ import { MatIconModule } from '@angular/material/icon';
     :host {
       position: absolute; top: 16px; left: 16px; z-index: 2; pointer-events: none;
       display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px;
-      background: var(--accent); color: var(--on-accent); font-size: .78rem; font-weight: 700;
+      background: linear-gradient(100deg, #be123c, #dc2626); color: #fff; font-size: .82rem; font-weight: 800;
+      box-shadow: 0 4px 14px rgb(190 18 60 / .45); animation: shine 2.8s ease-in-out 1s 2;
     }
+    @keyframes shine { 50% { transform: scale(1.08); } }
+    @media (prefers-reduced-motion: reduce) { :host { animation: none; } }
     mat-icon { width: 15px; height: 15px; font-size: 15px; }
   `,
 })

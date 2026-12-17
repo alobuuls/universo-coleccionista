@@ -6,7 +6,7 @@ const product = (over: Partial<Product> & { date?: string }): Product & { date?:
   collection: null, weight: null, images: ['a.svg'], ...over,
 });
 const item = (over: Partial<Product>): CatalogItem => toCatalog([product(over)])[0];
-const none: Filters = { q: '', collection: '', categories: [], stores: [], sort: 'recientes' };
+const none: Filters = { q: '', collection: '', categories: [], stores: [], sort: 'aleatorio' };
 
 describe('catálogo', () => {
   it('une los repetidos y cuenta las unidades disponibles', () => {
@@ -28,7 +28,33 @@ describe('catálogo', () => {
 
   it('solo es destacado lo marcado con featured', () => {
     expect(item({ featured: true }).tag).toBe('Destacado');
-    expect(item({}).tag).toBe('Nuevo');
+    expect(item({}).tag).toBeUndefined();
+  });
+
+  it('solo es nuevo lo marcado con new, sin mirar la fecha', () => {
+    expect(item({ new: true }).tag).toBe('Nuevo');
+    expect(toCatalog([product({ id: '1', date: '2030-01-01' })])[0].tag).toBeUndefined();
+    expect(item({ new: true, featured: true }).tag).toBe('Destacado');
+  });
+
+  it('el orden aleatorio no adelanta destacados y es estable con la misma semilla', () => {
+    const list = toCatalog(Array.from({ length: 30 }, (_, i) =>
+      product({ id: `p${i}`, name: `Producto ${i}`, featured: i === 17 || i === 4 })));
+    const a = filterProducts(list, none, 0.3).map((p) => p.id);
+    expect(filterProducts(list, none, 0.3).map((p) => p.id)).toEqual(a);
+    expect(filterProducts(list, none, 0.9).map((p) => p.id)).not.toEqual(a);
+    expect(new Set(a).size).toBe(30);
+  });
+
+  it('sale aplica el porcentaje y onSale deja solo lo que tiene descuento', () => {
+    const list = toCatalog([product({ id: '1', name: 'A', price: 10000, sale: 50 }), product({ id: '2', name: 'B', price: 10000 })]);
+    expect(list.find((p) => p.id === '1')).toMatchObject({ discount: 50, finalPrice: 5000 });
+    expect(filterProducts(list, { ...none, onSale: true }, 0.1).map((p) => p.id)).toEqual(['1']);
+  });
+
+  it('con un orden elegido se respeta ese orden', () => {
+    const list = toCatalog([product({ id: '1', name: 'B', price: 5, featured: true }), product({ id: '2', name: 'A', price: 1 })]);
+    expect(filterProducts(list, { ...none, sort: 'precio-asc' }).map((p) => p.id)).toEqual(['2', '1']);
   });
 
   it('sin resultados sugiere lo más parecido y disponible', () => {
@@ -37,7 +63,7 @@ describe('catálogo', () => {
       product({ id: '2', name: 'Llavero Luna', category: 'Llavero' }),
       product({ id: '3', name: 'Llavero Ron', category: 'Llavero', sold: true }),
     ]);
-    const result = suggest(list, { q: 'llaverox', collection: '', categories: [], stores: [], sort: 'recientes' });
+    const result = suggest(list, { q: 'llaverox', collection: '', categories: [], stores: [], sort: 'aleatorio' });
     expect(result.map((p) => p.id)).toEqual(['2', '1']);
   });
 

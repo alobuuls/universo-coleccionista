@@ -5,7 +5,7 @@ export type Row = Product & { date?: string; person?: string; soldAt?: string };
 export const realPhotos = (row: Row) => (row.images ?? []).filter((src) => src && !/\.svg($|\?)/i.test(src));
 
 export const finalPrice = (row: Row) =>
-  Math.round(row.price * (1 - Math.min(Math.max(row.discount ?? 0, 0), 90) / 100));
+  Math.round(row.price * (1 - Math.min(Math.max(row.sale ?? row.discount ?? 0, 0), 90) / 100));
 
 export function nextId(rows: Row[]) {
   const max = rows.reduce((n, r) => Math.max(n, Number(/^seed-(\d+)$/.exec(r.id)?.[1] ?? 0)), 0);

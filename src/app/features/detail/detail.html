@@ -29,9 +29,6 @@
         </div>
 
         <div class="info">
-          @if (item.referenceImage) {
-            <p class="note">Foto de referencia: el producto puede verse distinto.</p>
-          }
           @if (item.tag) {
             <app-tag class="tag" [kind]="item.tag" />
           }

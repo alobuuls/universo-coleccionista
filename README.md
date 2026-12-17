@@ -35,8 +35,8 @@ Todo sale de `public/data/db.json`. Cada producto lleva de 1 a 10 imágenes:
 
 ## Ofertas y contacto
 
-- Cada producto en oferta lleva `"discount": 50` en `db.json`. El cliente paga `price` menos ese porcentaje.
-  Cambia el número o bórralo para quitar la oferta.
+- Cada producto en oferta lleva `"sale": 50` en `db.json` (también vale `"discount"`). El cliente paga `price` menos ese porcentaje.
+  Cambia el número o bórralo para quitar la oferta. Los productos con descuento llevan un pin rojo "Oferta -50%" y aparecen en el atajo "Descuentos" de las colecciones.
 - WhatsApp y redes: `src/app/core/contact.ts`.
 - El mensaje de compra incluye el enlace del producto. En `localhost` ese enlace solo te sirve a ti.
 
@@ -79,7 +79,15 @@ En modo desarrollo, la consola puede mostrar "Transition was skipped" al filtrar
 
 ## Destacados
 
-Agrega `"featured": true` al producto en `db.json`, o usa la estrella en `/admin`.
+Agrega `"featured": true` al producto en `db.json`, o usa la estrella en `/admin`.  Solo llevan la etiqueta; no se adelantan en la lista.
+
+## Nuevos
+
+Agrega `"new": true` al producto en `db.json` (o marca "Nuevo" al editarlo en `/admin`). Solo esos llevan la etiqueta; la fecha no cuenta.
+
+## Orden
+
+Por defecto el home se ordena al azar (cambia cada vez que se recarga). También se puede ordenar por más recientes, precio o nombre; con precio y nombre se respeta ese orden estricto.
 
 ## Nombres con paréntesis
 

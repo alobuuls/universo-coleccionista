@@ -30,13 +30,15 @@ export class Catalog {
   readonly categoria = input<string | string[]>();
   readonly tienda = input<string | string[]>();
   readonly orden = input<Sort>();
+  readonly descuentos = input<string>();
 
   protected readonly filters = computed<Filters>(() => ({
     q: this.q() ?? '',
     collection: this.coleccion() ?? '',
     categories: [this.categoria() ?? []].flat(),
     stores: [this.tienda() ?? []].flat(),
-    sort: this.orden() ?? 'recientes',
+    sort: this.orden() ?? 'aleatorio',
+    onSale: this.descuentos() === '1',
   }));
 
   protected readonly results = computed(() => filterProducts(this.catalog.products(), this.filters()));
@@ -45,7 +47,7 @@ export class Catalog {
   protected readonly categories = computed(() => countBy(this.catalog.products(), 'category'));
   protected readonly stores = computed(() => countBy(this.catalog.products(), 'stores'));
   // Imágenes elegidas a mano en public/data/portadas.json; si falta, se usa la precargada.
-  private readonly covers = httpResource<Record<string, Record<string, string>>>(() => 'data/portadas.json');
+  private readonly covers = httpResource<Record<string, Record<string, string>>>(() => ({ url: 'data/portadas.json', headers: { 'Cache-Control': 'no-cache' } }));
 
   protected cover(group: 'colecciones' | 'categorias', name: string) {
     const list = this.covers.hasValue() ? this.covers.value()[group] : undefined;
@@ -60,7 +62,7 @@ export class Catalog {
 
   protected readonly filtered = computed(() => {
     const f = this.filters();
-    return !!(f.q || f.collection || f.categories.length || f.stores.length);
+    return !!(f.q || f.collection || f.onSale || f.categories.length || f.stores.length);
   });
 
   // Scroll infinito: empieza con 25 y suma 25 al acercarse al final.
@@ -99,7 +101,7 @@ export class Catalog {
     });
   }
 
-  protected set(param: 'q' | 'coleccion' | 'categoria' | 'tienda' | 'orden', value: string | string[]) {
+  protected set(param: 'q' | 'coleccion' | 'categoria' | 'tienda' | 'orden' | 'descuentos', value: string | string[]) {
     this.router.navigate([], {
       queryParams: { [param]: value.length ? value : null },
       queryParamsHandling: 'merge',
@@ -107,6 +109,13 @@ export class Catalog {
       // Evita que la página salte arriba en cada tecla o filtro.
       scroll: 'manual',
     });
+  }
+
+  /** Unidades con descuento: el número que se ve sobre "Descuentos". */
+  protected readonly saleCount = computed(() => this.catalog.products().reduce((n, p) => n + (p.discount > 0 ? p.stock : 0), 0));
+
+  protected all() {
+    this.router.navigate([], { queryParams: { coleccion: null, descuentos: null }, queryParamsHandling: 'merge', replaceUrl: true, scroll: 'manual' });
   }
 
   protected clear() {

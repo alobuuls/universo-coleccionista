@@ -2,7 +2,9 @@ export interface Product {
   id: string;
   name: string;
   price: number;
-  /** Porcentaje de descuento sobre `price` (0 = sin oferta). */
+  /** Porcentaje de descuento sobre `price`: "sale": 50 = 50 % menos (0 o sin la propiedad = sin oferta). */
+  sale?: number;
+  /** Igual que `sale` (nombre anterior, sigue funcionando). */
   discount?: number;
   store: string;
   category: string;
@@ -13,8 +15,10 @@ export interface Product {
   /** La foto es de un producto parecido, no exactamente este. */
   referenceImage?: boolean;
   sold?: boolean;
-  /** Muestra la etiqueta "Destacado". */
+  /** Muestra la etiqueta "Destacado" y lo pone al inicio de la lista. */
   featured?: boolean;
+  /** Muestra la etiqueta "Nuevo" (solo lo marcado, sin tener en cuenta la fecha). */
+  new?: boolean;
   /** Página de donde salió la foto. */
   sourceUrl?: string;
 }
@@ -32,7 +36,7 @@ export interface CatalogItem extends Product {
   unitStores: string[];
   /** Marca de la tienda, sin la sede. */
   stores: string[];
-  /** Nuevo: de los últimos registrados. Destacado: "featured". Última unidad: algunos de los que solo tienen 1. */
+  /** Nuevo: marcado con "new". Destacado: "featured". Última unidad: algunos de los que solo tienen 1. */
   tag?: 'Nuevo' | 'Destacado' | 'Última unidad';
   /** El enlace lleva a un producto parecido, no exactamente a este. */
   sourceSimilar: boolean;

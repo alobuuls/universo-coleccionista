@@ -1,7 +1,7 @@
 import { CatalogItem, MAX_IMAGES, PLACEHOLDER, Product } from './product';
 import { BY_IMAGE, BY_ID } from './source-links';
 
-export type Sort = 'recientes' | 'precio-asc' | 'precio-desc' | 'nombre';
+export type Sort = 'aleatorio' | 'recientes' | 'precio-asc' | 'precio-desc' | 'nombre';
 
 export interface Filters {
   q: string;
@@ -9,6 +9,8 @@ export interface Filters {
   categories: string[];
   stores: string[];
   sort: Sort;
+  /** Solo productos con descuento. */
+  onSale?: boolean;
 }
 
 /** Minúsculas y sin tildes, para que "iman" encuentre "Imán". */
@@ -30,6 +32,16 @@ const publicName = (name: string) => name.replace(/\s*\([^()]*\)?/g, '').replace
 /** Sorteo fijo (1 de cada 4) según el id: la etiqueta no cambia al recargar ni entre el home y el detalle. */
 const drawn = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 4 === 0;
 
+/** Semilla de la visita: el orden aleatorio cambia al recargar, pero no al filtrar ni al volver atrás. */
+export const SESSION_SEED = Math.random();
+
+const randomRank = (id: string, seed: number) => {
+  let h = Math.floor(seed * 2 ** 32) >>> 0;
+  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
+  return h / 2 ** 32;
+};
+
 /**
  * Convierte los registros del db.json en productos de catálogo. Los registros con el mismo
  * nombre y precio son unidades de un solo producto. Máximo 10 imágenes.
@@ -47,7 +59,7 @@ export function toCatalog(records: (Product & { date?: string })[]): CatalogItem
     for (let n = 2; used.has(id); n++) id = `${record.id}-${n}`;
     used.add(id);
 
-    const discount = Math.min(Math.max(record.discount ?? 0, 0), 90);
+    const discount = Math.min(Math.max(record.sale ?? record.discount ?? 0, 0), 90);
     const images = [...new Set((record.images ?? []).filter(Boolean))].slice(0, MAX_IMAGES);
     const own = /^https?:\/\//i.test(sourceUrl ?? '') ? sourceUrl : undefined;
     const [byId, similar] = BY_ID[record.id] ?? [];
@@ -67,6 +79,7 @@ export function toCatalog(records: (Product & { date?: string })[]): CatalogItem
       referenceImage,
       sold: !!sold,
       featured: !!featured,
+      new: !!record.new,
       sourceUrl: own ?? byId ?? byImage,
       sourceSimilar: !own && (!!similar || !!referenceImage),
       images,
@@ -75,13 +88,11 @@ export function toCatalog(records: (Product & { date?: string })[]): CatalogItem
     };
   });
 
-  // Los 12 más recientes disponibles son "Nuevo". "Destacado" se elige en db.json con "featured": true.
-  let fresh = 0;
+  // "Destacado" y "Nuevo" se eligen en db.json con "featured": true y "new": true (la fecha no cuenta).
   return groupUnits(items).map((p) => {
-    const isNew = !p.sold && fresh++ < 12;
     const tag: CatalogItem['tag'] = p.sold
       ? undefined
-      : p.featured ? 'Destacado' : isNew ? 'Nuevo' : p.stock === 1 && drawn(p.id) ? 'Última unidad' : undefined;
+      : p.featured ? 'Destacado' : p.new ? 'Nuevo' : p.stock === 1 && drawn(p.id) ? 'Última unidad' : undefined;
     return { ...p, tag, images: p.images.length ? p.images : [PLACEHOLDER] };
   });
 }
@@ -109,6 +120,7 @@ function groupUnits(items: CatalogItem[]): CatalogItem[] {
       stores: [...new Set(group.flatMap((p) => p.stores))],
       sold: stock === 0,
       featured: group.some((p) => p.featured),
+      new: group.some((p) => p.new),
       images: (photos.length ? photos : all).slice(0, MAX_IMAGES),
       sourceUrl: linked?.sourceUrl,
       sourceSimilar: linked?.sourceSimilar ?? false,
@@ -117,13 +129,14 @@ function groupUnits(items: CatalogItem[]): CatalogItem[] {
   });
 }
 
-export function filterProducts(products: CatalogItem[], f: Filters): CatalogItem[] {
+export function filterProducts(products: CatalogItem[], f: Filters, seed = SESSION_SEED): CatalogItem[] {
   const words = normalize(f.q).split(/\s+/).filter(Boolean);
   const result = products.filter((p) => {
     const text = normalize(`${p.name} ${p.collection ?? ''} ${p.category}`);
     return (
       (!f.collection || p.collection === f.collection) &&
       (!f.categories.length || f.categories.includes(p.category)) &&
+      (!f.onSale || p.discount > 0) &&
       (!f.stores.length || p.stores.some((store) => f.stores.includes(store))) &&
       words.every((w) => text.includes(w))
     );
@@ -136,8 +149,11 @@ export function filterProducts(products: CatalogItem[], f: Filters): CatalogItem
       return result.sort((a, b) => b.finalPrice - a.finalPrice);
     case 'nombre':
       return result.sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    default:
+    case 'recientes':
       return result;
+    default:
+      // Aleatorio por defecto; los destacados no se adelantan.
+      return result.sort((a, b) => randomRank(a.id, seed) - randomRank(b.id, seed));
   }
 }
 

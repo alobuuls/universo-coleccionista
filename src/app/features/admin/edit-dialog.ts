@@ -31,7 +31,7 @@ export interface EditData {
         </mat-form-field>
         <mat-form-field>
           <mat-label>Descuento real (%)</mat-label>
-          <input matInput type="number" name="discount" min="0" max="90" [(ngModel)]="model.discount" />
+          <input matInput type="number" name="sale" min="0" max="90" [(ngModel)]="model.sale" />
           <mat-hint>El cliente paga el precio menos este porcentaje</mat-hint>
         </mat-form-field>
         <mat-form-field>
@@ -53,6 +53,7 @@ export interface EditData {
           <input matInput type="url" name="sourceUrl" [(ngModel)]="model.sourceUrl" />
         </mat-form-field>
         <mat-checkbox name="featured" [(ngModel)]="model.featured">Destacado</mat-checkbox>
+        <mat-checkbox name="isnew" [(ngModel)]="model.new">Nuevo</mat-checkbox>
         <mat-checkbox name="sold" [(ngModel)]="model.sold">Vendido</mat-checkbox>
         <mat-checkbox name="reference" [(ngModel)]="model.referenceImage">Foto de referencia</mat-checkbox>
       </mat-dialog-content>
@@ -71,7 +72,7 @@ export interface EditData {
 export class EditDialog {
   protected readonly data = inject<EditData>(MAT_DIALOG_DATA);
   private readonly ref = inject<MatDialogRef<EditDialog, Row>>(MatDialogRef);
-  protected model: Row = { ...this.data.row };
+  protected model: Row = { ...this.data.row, sale: this.data.row.sale ?? this.data.row.discount };
   protected images = (this.data.row.images ?? []).join('\n');
 
   protected save() {
@@ -83,9 +84,11 @@ export class EditDialog {
       collection: m.collection?.trim() || null,
       images: this.images.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 10),
       sourceUrl: m.sourceUrl?.trim() || undefined,
-      discount: m.discount ? Math.min(Math.max(m.discount, 0), 90) : undefined,
+      sale: m.sale ? Math.min(Math.max(m.sale, 0), 90) : undefined,
+      discount: undefined,
       sold: m.sold || undefined,
       featured: m.featured || undefined,
+      new: m.new || undefined,
       referenceImage: m.referenceImage || undefined,
       soldAt: m.sold ? (m.soldAt ?? new Date().toISOString().slice(0, 10)) : undefined,
     };
