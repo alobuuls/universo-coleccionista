@@ -134,6 +134,49 @@
           <p>Para contar visitas, crea una cuenta en goatcounter.com y escribe tu código en public/data/estadisticas.json.</p>
         }
 
+        <h2 class="sales-title">Ventas por día</h2>
+        @if (sales().days.length) {
+          <div class="sales-head">
+            <dl class="cards best">
+              <div>
+                <dt>Día que más se vendió</dt>
+                <dd>{{ sales().best!.count }} {{ sales().best!.count === 1 ? 'vendido' : 'vendidos' }}</dd>
+                <span>{{ longDate(sales().best!.date) }}</span>
+              </div>
+              <div>
+                <dt>Mejor día de la semana</dt>
+                <dd>{{ weekBars()[bestWeekday()].long }}</dd>
+                <span>{{ weekBars()[bestWeekday()].text }} en total</span>
+              </div>
+            </dl>
+            <mat-button-toggle-group aria-label="Medir en" [value]="metric()" (change)="metric.set($event.value)">
+              <mat-button-toggle value="unidades">Unidades</mat-button-toggle>
+              <mat-button-toggle value="dinero">Dinero</mat-button-toggle>
+            </mat-button-toggle-group>
+            <mat-button-toggle-group aria-label="Periodo" [value]="range()" (change)="range.set($event.value)">
+              <mat-button-toggle value="30">Últimos 30 días</mat-button-toggle>
+              <mat-button-toggle value="todo">Todo</mat-button-toggle>
+            </mat-button-toggle-group>
+          </div>
+          <div class="panel">
+            <h3>{{ metric() === 'dinero' ? 'Dinero vendido por día' : 'Vendidos por día' }}</h3>
+            <app-bars [bars]="dayBars()" [best]="bestIndex()" [format]="axis" alt="Barras con lo vendido en cada día" />
+          </div>
+          <div class="panel">
+            <h3>{{ metric() === 'dinero' ? 'Dinero vendido por día de la semana' : 'Vendidos por día de la semana' }}</h3>
+            <app-bars [bars]="weekBars()" [best]="bestWeekday()" [format]="axis" alt="Barras con lo vendido cada día de la semana" />
+          </div>
+          @if (sales().withoutDate) {
+            <p class="count">{{ sales().withoutDate }} {{ sales().withoutDate === 1 ? 'vendido no tiene' : 'vendidos no tienen' }} fecha de venta (se marcaron directo en db.json), por eso no salen aquí. Edita el producto y se le pone la de hoy, o agrega <code>"soldAt": "2026-12-17"</code> en el db.json.</p>
+          }
+        } @else {
+          <p class="count">
+            Todavía no hay ventas con fecha.
+            @if (sales().withoutDate) { Los {{ sales().withoutDate }} vendidos que hay se marcaron sin fecha: agrega <code>"soldAt": "2026-12-17"</code> en el db.json. }
+            @else { Cuando marques un producto como vendido en este panel, aquí verás las gráficas. }
+          </p>
+        }
+
         <div class="groups">
           @for (g of [{ title: 'Por categoría', list: s.categories }, { title: 'Por colección', list: s.collections }]; track g.title) {
             <table>

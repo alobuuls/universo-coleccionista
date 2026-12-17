@@ -15,7 +15,41 @@ export function nextId(rows: Row[]) {
 /** Un registro por línea, igual que el archivo original. */
 export const toFile = (rows: Row[]) => `[\n${rows.map((r) => `  ${JSON.stringify(r)}`).join(',\n')}\n]\n`;
 
-export function stats(rows: Row[], month = new Date().toISOString().slice(0, 7)) {
+/** Hoy en la hora local (toISOString da la fecha UTC: de noche en Colombia ya sería "mañana"). */
+export const today = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+export interface SalesDay { date: string; count: number; value: number }
+
+/** Ventas por día (todos los días entre la primera venta y hoy, incluso los de cero) y por día de la semana. */
+export function salesByDay(rows: Row[], end = today()) {
+  const sold = rows.filter((r) => r.sold);
+  const dated = sold.filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.soldAt ?? ''));
+  const weekdays = Array.from({ length: 7 }, () => ({ count: 0, value: 0 })); // lunes = 0
+  if (!dated.length) return { days: [] as SalesDay[], best: null as SalesDay | null, withoutDate: sold.length, weekdays };
+
+  const byDate = new Map<string, SalesDay>();
+  for (const r of dated) {
+    const entry = byDate.get(r.soldAt!) ?? { date: r.soldAt!, count: 0, value: 0 };
+    entry.count++;
+    entry.value += finalPrice(r);
+    byDate.set(r.soldAt!, entry);
+    const day = (new Date(`${r.soldAt}T00:00:00Z`).getUTCDay() + 6) % 7;
+    weekdays[day].count++;
+    weekdays[day].value += finalPrice(r);
+  }
+  const dates = [...byDate.keys()].sort();
+  const last = dates[dates.length - 1] > end ? dates[dates.length - 1] : end;
+  const days: SalesDay[] = [];
+  for (let t = new Date(`${dates[0]}T00:00:00Z`); t.toISOString().slice(0, 10) <= last; t.setUTCDate(t.getUTCDate() + 1)) {
+    const date = t.toISOString().slice(0, 10);
+    days.push(byDate.get(date) ?? { date, count: 0, value: 0 });
+  }
+  const best = days.reduce((a, b) => (b.count > a.count ? b : a));
+  return { days, best, withoutDate: sold.length - dated.length, weekdays };
+}
+
+export function stats(rows: Row[], month = today().slice(0, 7)) {
   const available = rows.filter((r) => !r.sold);
   const sold = rows.filter((r) => r.sold);
   const sum = (list: Row[]) => list.reduce((total, r) => total + finalPrice(r), 0);

@@ -5,7 +5,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Row } from './admin.utils';
+import { Row, today } from './admin.utils';
 
 export interface EditData {
   row: Row;
@@ -90,7 +90,7 @@ export class EditDialog {
       featured: m.featured || undefined,
       new: m.new || undefined,
       referenceImage: m.referenceImage || undefined,
-      soldAt: m.sold ? (m.soldAt ?? new Date().toISOString().slice(0, 10)) : undefined,
+      soldAt: m.sold ? (m.soldAt ?? today()) : undefined,
     };
     this.ref.close(row);
   }

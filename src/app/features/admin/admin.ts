@@ -11,7 +11,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Analytics } from '../../core/analytics';
 import { normalize } from '../../core/catalog.utils';
-import { finalPrice, nextId, realPhotos, Row, stats, toFile } from './admin.utils';
+import { finalPrice, nextId, realPhotos, Row, salesByDay, stats, today, toFile } from './admin.utils';
+import { Bars } from './bars';
 import { EditDialog, EditData } from './edit-dialog';
 import { publishDb } from './github';
 import { ADMIN_PASSWORD } from './password';
@@ -37,7 +38,7 @@ const storage = {
 
 @Component({
   selector: 'app-admin',
-  imports: [CurrencyPipe, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatTabsModule],
+  imports: [CurrencyPipe, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatTabsModule, Bars],
   templateUrl: './admin.html',
   styleUrl: './admin.scss',
 })
@@ -70,6 +71,47 @@ export default class Admin {
     );
   });
   protected readonly stats = computed(() => stats(this.rows()));
+
+  // Ventas por día
+  protected readonly sales = computed(() => salesByDay(this.rows()));
+  protected readonly range = signal<'30' | 'todo'>('30');
+  protected readonly metric = signal<'unidades' | 'dinero'>('unidades');
+  private readonly cop = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+  private readonly compact = new Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 1 });
+  private readonly short = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  private readonly long = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  protected readonly axis = (n: number) => (this.metric() === 'dinero' ? (n ? `$${this.compact.format(n)}` : '0') : String(n));
+  protected readonly money = (n: number) => this.cop.format(n);
+  protected readonly longDate = (date: string) => this.long.format(new Date(`${date}T00:00:00Z`));
+  private readonly text = (count: number, value: number) =>
+    this.metric() === 'dinero' ? this.cop.format(value) : `${count} ${count === 1 ? 'vendido' : 'vendidos'}`;
+
+  protected readonly dayBars = computed(() => {
+    const days = this.range() === '30' ? this.sales().days.slice(-30) : this.sales().days;
+    const unit = this.metric() === 'dinero';
+    return days.map((d) => ({
+      label: this.short.format(new Date(`${d.date}T00:00:00Z`)),
+      long: this.longDate(d.date),
+      value: unit ? d.value : d.count,
+      text: this.text(d.count, d.value),
+    }));
+  });
+  protected readonly bestIndex = computed(() => {
+    const bars = this.dayBars();
+    const max = Math.max(0, ...bars.map((b) => b.value));
+    return max ? bars.findIndex((b) => b.value === max) : -1;
+  });
+  protected readonly weekBars = computed(() => {
+    const names = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+    const unit = this.metric() === 'dinero';
+    const list = this.sales().weekdays.map((d, i) => ({ label: names[i].slice(0, 3), long: names[i], value: unit ? d.value : d.count, text: this.text(d.count, d.value) }));
+    return list;
+  });
+  protected readonly bestWeekday = computed(() => {
+    const list = this.weekBars();
+    const max = Math.max(0, ...list.map((b) => b.value));
+    return max ? list.findIndex((b) => b.value === max) : -1;
+  });
   protected readonly visits = signal<string | null>(null);
   protected readonly visitsError = signal(false);
 
@@ -197,7 +239,7 @@ export default class Admin {
 
   protected toggleSold(row: Row) {
     const sold = !row.sold;
-    const next: Row = { ...row, sold: sold || undefined, soldAt: sold ? new Date().toISOString().slice(0, 10) : undefined };
+    const next: Row = { ...row, sold: sold || undefined, soldAt: sold ? today() : undefined };
     this.undoable(sold ? 'Marcado como vendido' : 'Disponible de nuevo', this.rows().map((r) => (r === row ? next : r)));
   }
 
@@ -217,7 +259,7 @@ export default class Admin {
       isNew: !row,
       row: row ?? {
         id: nextId(all), name: '', price: 0, category: '', collection: null, store: '', weight: null,
-        images: [], date: new Date().toISOString().slice(0, 10), person: 'Admin',
+        images: [], date: today(), person: 'Admin',
       },
       categories: unique(all.map((r) => r.category)),
       collections: unique(all.map((r) => r.collection)),
