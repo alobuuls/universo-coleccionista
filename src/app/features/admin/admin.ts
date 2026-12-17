@@ -13,10 +13,13 @@ import { Analytics } from '../../core/analytics';
 import { normalize } from '../../core/catalog.utils';
 import { finalPrice, nextId, realPhotos, Row, stats, toFile } from './admin.utils';
 import { EditDialog, EditData } from './edit-dialog';
+import { publishDb } from './github';
 import { ADMIN_PASSWORD } from './password';
 
 const DRAFT = 'admin-borrador';
 const SESSION = 'admin-sesion';
+const TOKEN = 'admin-github';
+const PUBLISHED = 'admin-publicado';
 
 /** localStorage puede fallar (modo privado, cuota llena): el panel sigue funcionando. */
 const storage = {
@@ -70,6 +73,49 @@ export default class Admin {
   protected readonly visits = signal<string | null>(null);
   protected readonly visitsError = signal(false);
 
+  protected readonly token = signal(storage.get('localStorage', TOKEN) ?? '');
+  protected readonly showToken = signal(false);
+  protected readonly publishing = signal(false);
+
+  protected saveToken(value: string) {
+    const token = value.trim();
+    if (!token) return;
+    storage.set('localStorage', TOKEN, token);
+    this.token.set(token);
+    this.showToken.set(false);
+    this.snack.open('GitHub conectado en este navegador', undefined, { duration: 3000 });
+  }
+
+  protected forgetToken() {
+    storage.set('localStorage', TOKEN, null);
+    this.token.set('');
+  }
+
+  /** Sube el db.json a la tienda publicada (gh-pages) y al código fuente. */
+  protected async publish() {
+    if (this.publishing()) return;
+    this.publishing.set(true);
+    const file = toFile(this.rows());
+    try {
+      const { sourceError } = await publishDb(this.token(), file);
+      // GitHub Pages tarda 1-2 minutos en mostrarlo: mientras tanto el panel recuerda lo publicado.
+      storage.set('localStorage', PUBLISHED, JSON.stringify({ at: Date.now(), file }));
+      storage.set('localStorage', DRAFT, null);
+      this.published.set(file);
+      this.stale.set(false);
+      this.snack.open(
+        sourceError
+          ? `Publicado en la tienda. No se guardó en el código fuente: ${sourceError}`
+          : 'Publicado. En 1 o 2 minutos todos verán los cambios.',
+        'Entendido',
+      );
+    } catch (e) {
+      this.snack.open(e instanceof Error ? e.message : 'No se pudo publicar. Revisa tu conexión.', 'Entendido');
+    } finally {
+      this.publishing.set(false);
+    }
+  }
+
   protected readonly price = finalPrice;
   protected readonly photo = (row: Row) => row.images?.[0] || 'img/sin-foto.svg';
 
@@ -93,7 +139,13 @@ export default class Admin {
   private load() {
     this.failed.set(false);
     this.http.get<Row[]>('data/db.json', { headers: { 'Cache-Control': 'no-cache' } }).subscribe({
-      next: (data) => {
+      next: (fetched) => {
+        let data = fetched;
+        // Recién publicado desde aquí y la tienda aún no se actualiza: se parte de lo publicado.
+        try {
+          const last = JSON.parse(storage.get('localStorage', PUBLISHED) ?? 'null') as { at: number; file: string } | null;
+          if (last && Date.now() - last.at < 15 * 60_000 && last.file !== toFile(fetched)) data = JSON.parse(last.file) as Row[];
+        } catch { /* sin dato guardado */ }
         const published = toFile(data);
         this.published.set(published);
         let rows = data;

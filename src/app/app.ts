@@ -9,12 +9,13 @@ import { ThemeService } from './core/theme';
 import { Analytics } from './core/analytics';
 import { CatalogService } from './core/catalog.service';
 import { MatIconModule } from '@angular/material/icon';
+import { Snow } from './shared/snow';
 import { SocialIcon } from './shared/social-icon';
 import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/contact';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, MatProgressBarModule, MatButtonModule, MatIconModule, MatMenuModule, MatBadgeModule, SocialIcon],
+  imports: [RouterOutlet, RouterLink, MatProgressBarModule, MatButtonModule, MatIconModule, MatMenuModule, MatBadgeModule, SocialIcon, Snow],
   template: `
     <a class="skip" href="#contenido" (click)="$event.preventDefault(); main.focus()">Ir al contenido</a>
     @if (busy()) {
@@ -55,6 +56,7 @@ import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/c
       </ul>
       <small>&#64;universo_coleccionista.shop</small>
     </footer>
+    <app-snow />
     <button type="button" class="top" [class.show]="showTop()" [attr.tabindex]="showTop() ? 0 : -1" aria-label="Ir arriba" (click)="toTop()">
       <mat-icon>keyboard_arrow_up</mat-icon>
     </button>

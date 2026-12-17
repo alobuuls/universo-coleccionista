@@ -16,20 +16,53 @@
   } @else if (ready()) {
     <div class="head">
       <h1>Panel de la tienda</h1>
-      <button mat-button type="button" (click)="logout()"><mat-icon>logout</mat-icon> Salir</button>
+      <span>
+        <button mat-button type="button" (click)="showToken.set(!showToken())"><mat-icon>cloud_upload</mat-icon> {{ token() ? 'GitHub conectado' : 'Conectar GitHub' }}</button>
+        <button mat-button type="button" (click)="logout()"><mat-icon>logout</mat-icon> Salir</button>
+      </span>
     </div>
+
+    @if (showToken()) {
+      <section class="github">
+        <h2>Publicar con un clic</h2>
+        <p>
+          Crea en GitHub un token que solo vea este repositorio: <strong>Settings → Developer settings → Fine-grained tokens</strong>,
+          repositorio <code>universo-coleccionista</code>, permiso <strong>Contents: Read and write</strong>. Pégalo aquí; se guarda solo en este navegador.
+        </p>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Token de GitHub</mat-label>
+          <input matInput #tk type="password" autocomplete="off" [placeholder]="token() ? 'Ya hay uno guardado' : 'github_pat_…'" />
+        </mat-form-field>
+        <button mat-flat-button type="button" (click)="saveToken(tk.value)">Guardar</button>
+        @if (token()) {
+          <button mat-button type="button" (click)="forgetToken()">Quitar token</button>
+        }
+      </section>
+    }
 
     @if (pending()) {
       <div class="pending" role="status">
         <p>
           <strong>Tienes cambios sin publicar.</strong>
-          Descarga el db.json, reemplaza el de public/data y vuelve a publicar la tienda.
+          @if (token()) {
+            Pulsa "Publicar en la tienda" para que todos los vean.
+          } @else {
+            Conecta GitHub para publicar con un clic, o descarga el db.json y reemplaza el de public/data.
+          }
           @if (stale()) {
             <br />Ojo: el db.json publicado cambió desde que empezaste este borrador.
           }
         </p>
-        <button mat-flat-button type="button" (click)="download()"><mat-icon>download</mat-icon> Descargar db.json</button>
-        <button mat-button type="button" (click)="discard()">Descartar cambios</button>
+        @if (token()) {
+          <button mat-flat-button type="button" [disabled]="publishing()" (click)="publish()">
+            <mat-icon>{{ publishing() ? 'hourglass_top' : 'rocket_launch' }}</mat-icon> {{ publishing() ? 'Publicando…' : 'Publicar en la tienda' }}
+          </button>
+          <button mat-stroked-button type="button" (click)="download()"><mat-icon>download</mat-icon> Descargar db.json</button>
+        } @else {
+          <button mat-flat-button type="button" (click)="showToken.set(true)"><mat-icon>cloud_upload</mat-icon> Conectar GitHub</button>
+          <button mat-stroked-button type="button" (click)="download()"><mat-icon>download</mat-icon> Descargar db.json</button>
+        }
+        <button mat-button type="button" [disabled]="publishing()" (click)="discard()">Descartar cambios</button>
       </div>
     }
 

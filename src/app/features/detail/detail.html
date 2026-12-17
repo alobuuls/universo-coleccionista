@@ -12,7 +12,10 @@
     <!-- @for con track por id: cada producto estrena su propia galería -->
     @for (item of [p]; track item.id) {
       <div class="layout">
-        <div class="gallery">
+        <div class="gallery" [class.soldout]="item.sold">
+          @if (item.sold) {
+            <span class="sold-pin">Agotado</span>
+          }
           @if (item.discount && !item.sold) {
             <app-deal-pin [discount]="item.discount" />
           }
@@ -29,6 +32,9 @@
         </div>
 
         <div class="info">
+          @if (item.referenceImage) {
+            <p class="note">Foto de referencia: el producto puede verse distinto.</p>
+          }
           @if (item.tag) {
             <app-tag class="tag" [kind]="item.tag" />
           }
@@ -43,7 +49,7 @@
             <p class="stock">Quedan {{ item.stock }}</p>
           }
           @if (item.sold) {
-            <button mat-flat-button type="button" class="buy" disabled>Vendido</button>
+            <button mat-flat-button type="button" class="buy" disabled>Agotado</button>
           } @else {
             <a mat-flat-button class="buy whatsapp" [href]="whatsapp(item)" target="_blank" rel="noopener" (click)="countBuy(item)">
               <app-social-icon name="whatsapp" [mono]="true" /> Comprar por WhatsApp

@@ -13,9 +13,9 @@ import { Tag } from './tag';
   selector: 'app-product-card',
   imports: [Carousel, DealPin, LikeButton, Price, ShareButton, Tag, RouterLink],
   template: `
-    <article (pointerdown)="activate()" (focusin)="activate()" [class.is-new]="product().tag === 'Nuevo'" [class.is-featured]="product().tag === 'Destacado'" [class.is-last]="product().tag === 'Última unidad'">
+    <article (pointerdown)="activate()" (focusin)="activate()" [class.is-new]="product().tag === 'Nuevo'" [class.is-featured]="product().tag === 'Destacado'" [class.is-last]="product().tag === 'Última unidad'" [class.is-soldout]="product().sold">
       @if (product().sold) {
-        <span class="sold">Vendido</span>
+        <span class="sold">Agotado</span>
       } @else if (product().discount) {
         <app-deal-pin [discount]="product().discount" />
       }
@@ -51,6 +51,8 @@ import { Tag } from './tag';
     .sold { position: absolute; top: 16px; left: 16px; z-index: 2; padding: 5px 12px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: .78rem; font-weight: 700; pointer-events: none; }
     .tag { position: absolute; top: 16px; left: 16px; z-index: 2; pointer-events: none; }
     .tag.below { top: 52px; }
+    .is-soldout app-carousel, .is-soldout .info { opacity: .45; filter: grayscale(.9); transition: opacity .3s var(--ease), filter .3s var(--ease); }
+    .is-soldout:hover app-carousel, .is-soldout:hover .info { opacity: .7; }
     .is-new { outline: 3px solid #ff2d55; }
     .is-featured { outline: 3px solid #b012c4; }
     .is-last { outline: 3px solid #00897b; }
