@@ -24,6 +24,7 @@ const DRAFT = 'admin-borrador';
 const SESSION = 'admin-sesion';
 const TOKEN = 'admin-github';
 const PUBLISHED = 'admin-publicado';
+const SINCE = 'admin-visitas-desde';
 
 /** localStorage puede fallar (modo privado, cuota llena): el panel sigue funcionando. */
 const storage = {
@@ -125,6 +126,16 @@ export default class Admin {
     return max ? list.findIndex((b) => b.value === max) : -1;
   });
   protected readonly visits = signal<string | null>(null);
+  /** Fecha desde la que se muestran las visitas (las anteriores siguen en GoatCounter, solo no se suman aquí). */
+  protected readonly since = signal<string | null>(storage.get('localStorage', SINCE));
+
+  protected resetVisits(fromNow: boolean) {
+    const date = fromNow ? today() : null;
+    storage.set('localStorage', SINCE, date);
+    this.since.set(date);
+    this.visits.set(null);
+    this.loadVisits();
+  }
   protected readonly visitsError = signal(false);
 
   protected readonly token = signal(storage.get('localStorage', TOKEN) ?? '');
@@ -181,6 +192,7 @@ export default class Admin {
     event.preventDefault();
     if (password !== ADMIN_PASSWORD) return this.wrong.set(true);
     storage.set('sessionStorage', SESSION, 'si');
+    this.analytics.setIgnored(true); // quien administra no cuenta como visita
     this.logged.set(true);
     this.load();
   }
@@ -225,7 +237,9 @@ export default class Admin {
     this.http.get<{ goatcounter?: string }>('data/estadisticas.json').subscribe({
       next: ({ goatcounter }) => {
         if (!goatcounter) return;
-        this.http.get<{ count: string }>(`https://${goatcounter}.goatcounter.com/counter/TOTAL.json`).subscribe({
+        const since = this.since();
+        const query = since ? `?start=${since}` : '';
+        this.http.get<{ count: string }>(`https://${goatcounter}.goatcounter.com/counter/TOTAL.json${query}`).subscribe({
           next: (r) => this.visits.set(r.count),
           error: () => this.visitsError.set(true),
         });

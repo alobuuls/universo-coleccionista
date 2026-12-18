@@ -71,6 +71,10 @@
 
 /* Estadísticas */
 .count { color: var(--muted); }
+.mine { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0 4px; }
+.mine span { flex: 1; min-width: 200px; }
+.hint { margin: 0 0 12px; color: var(--muted); font-size: .9rem; }
+.hint code { word-break: break-all; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; padding-top: 16px; margin: 0; }
 .cards div { background: var(--surface); border-radius: 16px; padding: 16px; }
 .cards dt { color: var(--muted); font-size: .85rem; }

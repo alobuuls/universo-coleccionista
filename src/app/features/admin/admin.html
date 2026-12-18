@@ -162,8 +162,32 @@
           <div><dt>Valor disponible</dt><dd>{{ s.availableValue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</dd></div>
           <div><dt>Total vendido</dt><dd>{{ s.soldValue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</dd></div>
           <div><dt>Sin foto</dt><dd>{{ s.withoutPhoto }}</dd></div>
-          <div><dt>Visitas a la tienda</dt><dd>{{ visits() ?? '—' }}</dd></div>
+          <div><dt>Visitas a la tienda{{ since() ? ' desde ' + longDate(since()!).split(',')[1].trim() : '' }}</dt><dd>{{ visits() ?? '—' }}</dd></div>
         </dl>
+
+        <p class="mine">
+          <mat-icon>{{ analytics.ignored() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          <span>
+            @if (analytics.ignored()) { Este navegador <strong>no cuenta</strong> visitas. } @else { Este navegador <strong>cuenta</strong> visitas. }
+          </span>
+          <button mat-stroked-button type="button" (click)="analytics.setIgnored(!analytics.ignored())">
+            {{ analytics.ignored() ? 'Volver a contar' : 'No contar este navegador' }}
+          </button>
+        </p>
+        @if (analytics.code()) {
+          <p class="mine">
+            <mat-icon>restart_alt</mat-icon>
+            <span>
+              @if (since()) { Las visitas se cuentan <strong>desde el {{ longDate(since()!) }}</strong>. } @else { Se muestran <strong>todas</strong> las visitas desde que empezó el contador. }
+            </span>
+            <button mat-stroked-button type="button" (click)="resetVisits(true)">Poner en 0 desde hoy</button>
+            @if (since()) { <button mat-button type="button" (click)="resetVisits(false)">Ver todas</button> }
+          </p>
+        }
+        <p class="hint">
+          Para el celular de otra persona, ábrela una vez con <code>?contar=no</code> al final del enlace de la tienda, por ejemplo
+          <code>https://alobuuls.github.io/universo-coleccionista/?contar=no</code>.
+        </p>
 
         @if (analytics.code()) {
           <p>
