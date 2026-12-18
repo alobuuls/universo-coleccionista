@@ -1,9 +1,9 @@
 import { CatalogItem } from './product';
 
-export const STORE_NAME = 'Universo Coleccionista';
-export const WHATSAPP = { number: '573108098793', label: '+57 310 809 8793' };
-export const FACEBOOK = 'https://www.facebook.com/universo_coleccionista.shop';
-export const INSTAGRAM = 'https://www.instagram.com/universo_coleccionista.shop/';
+export const STORE_NAME = 'Uc Shop';
+export const WHATSAPP = { number: '573011441633', label: '+57 301 144 1633' };
+export const FACEBOOK = 'https://www.facebook.com/uc.shop.col';
+export const INSTAGRAM = 'https://www.instagram.com/uc.shop.col/';
 
 export const whatsappUrl = (text: string) =>
   `https://wa.me/${WHATSAPP.number}?text=${encodeURIComponent(text)}`;

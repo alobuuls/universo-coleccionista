@@ -84,6 +84,13 @@
 .sales-head .best { flex: 1 1 100%; margin: 0; padding-top: 0; }
 .cards.best div span { display: block; color: var(--muted); font-size: .9rem; }
 .cards.best div span::first-letter { text-transform: uppercase; }
+/* Resumen de ventas */
+.cards.kpis { padding-top: 0; margin-bottom: 12px; }
+.cards.kpis div span { display: block; margin-top: 2px; color: var(--muted); font-size: .85rem; }
+.cards.kpis b.up { color: #1a7f4b; }
+.cards.kpis b.down { color: var(--danger); }
+.panel .note { margin: -4px 0 10px; color: var(--muted); font-size: .85rem; }
+.groups.donuts { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
 .groups.charts { margin-top: 0; }
 .groups.charts .panel { margin-bottom: 0; }
 .panel { margin-bottom: 16px; padding: 16px; background: var(--surface); border-radius: 16px; }

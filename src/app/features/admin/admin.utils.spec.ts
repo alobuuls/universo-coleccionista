@@ -1,4 +1,4 @@
-import { nextId, planRounding, roundPrice, Row, salesByDay, stats, toFile } from './admin.utils';
+import { cumulative, lastDays, nextId, planRounding, roundPrice, Row, salesByDay, salesByWeek, salesMap, salesSummary, soldBy, stats, toFile, weekStart } from './admin.utils';
 
 const row = (over: Partial<Row>): Row => ({
   id: 'seed-001', name: 'A', price: 1000, category: 'C', collection: null, store: '', weight: null, images: [], ...over,
@@ -40,5 +40,39 @@ describe('panel', () => {
     const rows = [row({ id: 'seed-009' })];
     expect(nextId(rows)).toBe('seed-010');
     expect(JSON.parse(toFile(rows))).toEqual(rows);
+  });
+
+  it('agrupa ventas por semana de lunes a domingo, con semanas en cero', () => {
+    const rows = [
+      row({ id: '1', sold: true, soldAt: '2026-12-06', price: 1000 }), // domingo (semana del 30 nov)
+      row({ id: '2', sold: true, soldAt: '2026-12-07', price: 2000 }), // lunes (semana del 7 dic)
+      row({ id: '3', sold: true, soldAt: '2026-12-21', price: 4000 }), // semana del 21 dic
+    ];
+    expect(weekStart('2026-12-06')).toBe('2026-11-30');
+    const weeks = salesByWeek(rows, '2026-12-23');
+    expect(weeks.map((w) => [w.start, w.count, w.value])).toEqual([['2026-11-30', 1, 1000], ['2026-12-07', 1, 2000], ['2026-12-14', 0, 0], ['2026-12-21', 1, 4000]]);
+  });
+
+  it('compara esta semana con la anterior hasta el mismo día', () => {
+    const rows = [
+      row({ id: '1', sold: true, soldAt: '2026-12-07', price: 1000 }), // lunes anterior
+      row({ id: '2', sold: true, soldAt: '2026-12-09', price: 1000 }), // miércoles anterior (cuenta: hoy es jueves)
+      row({ id: '3', sold: true, soldAt: '2026-12-11', price: 1000 }), // sábado anterior (no cuenta aún)
+      row({ id: '4', sold: true, soldAt: '2026-12-14', price: 3000 }),
+      row({ id: '5', sold: true, soldAt: '2026-12-17', price: 1000 }),
+      row({ id: '6', sold: true, soldAt: '2026-12-17', price: 1000 }),
+    ];
+    const sm = salesSummary(rows, '2026-12-17');
+    expect(sm.week).toMatchObject({ count: 3, value: 5000, prevCount: 2, pct: 50 });
+    expect(sm.today).toMatchObject({ count: 2, prevCount: 0, pct: null });
+    expect(sm.ticket).toBe(1333);
+  });
+
+  it('serie de últimos días, acumulado y reparto por categoría', () => {
+    const rows = [row({ id: '1', sold: true, soldAt: '2026-12-16', category: 'A' }), row({ id: '2', sold: true, soldAt: '2026-12-17', category: 'A' }), row({ id: '3', sold: true, category: 'B', price: 5000 })];
+    const days = lastDays(salesMap(rows), 3, '2026-12-17');
+    expect(days.map((d) => d.count)).toEqual([0, 1, 1]);
+    expect(cumulative(days).map((d) => d.count)).toEqual([0, 1, 2]);
+    expect(soldBy(rows, 'category', '—').map((c) => [c.name, c.count])).toEqual([['A', 2], ['B', 1]]);
   });
 });

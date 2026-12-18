@@ -204,6 +204,33 @@
 
         <h2 class="sales-title">Ventas por día</h2>
         @if (sales().days.length) {
+          @let sm = summary();
+          <dl class="cards kpis">
+            <div>
+              <dt>Hoy</dt>
+              <dd>{{ sm.today.count }} {{ sm.today.count === 1 ? 'vendido' : 'vendidos' }}</dd>
+              <span>{{ money(sm.today.value) }}</span>
+            </div>
+            <div>
+              <dt>Esta semana</dt>
+              <dd>{{ sm.week.count }} {{ sm.week.count === 1 ? 'vendido' : 'vendidos' }}</dd>
+              <span>
+                {{ money(sm.week.value) }} ·
+                @if (sm.week.pct === null) { {{ sm.week.prevCount ? '' : 'sin ventas la semana pasada' }} }
+                @else { <b [class.up]="sm.week.pct > 0" [class.down]="sm.week.pct < 0">{{ pct(sm.week.pct) }}</b> vs la semana pasada }
+              </span>
+            </div>
+            <div>
+              <dt>Promedio por día</dt>
+              <dd>{{ sm.perDay.toFixed(1).replace('.', ',') }}</dd>
+              <span>vendidos desde la primera venta</span>
+            </div>
+            <div>
+              <dt>Venta promedio</dt>
+              <dd>{{ money(sm.ticket) }}</dd>
+              <span>por producto vendido</span>
+            </div>
+          </dl>
           <div class="sales-head">
             <dl class="cards best">
               <div>
@@ -227,12 +254,31 @@
             </mat-button-toggle-group>
           </div>
           <div class="panel">
-            <h3>{{ metric() === 'dinero' ? 'Dinero vendido por día' : 'Vendidos por día' }}</h3>
-            <app-bars [bars]="dayBars()" [best]="bestIndex()" [format]="axis" alt="Barras con lo vendido en cada día" />
+            <h3>{{ metric() === 'dinero' ? 'Dinero acumulado' : 'Vendidos acumulados' }}</h3>
+            <p class="note">Va sumando todo lo vendido: mientras más empinada la línea, mejor va la tienda.</p>
+            <app-trend [points]="trend()" [format]="axis" alt="Línea con lo vendido acumulado" />
           </div>
-          <div class="panel">
-            <h3>{{ metric() === 'dinero' ? 'Dinero vendido por día de la semana' : 'Vendidos por día de la semana' }}</h3>
-            <app-bars [bars]="weekBars()" [best]="bestWeekday()" [format]="axis" alt="Barras con lo vendido cada día de la semana" />
+          <div class="groups charts">
+            <div class="panel">
+              <h3>{{ metric() === 'dinero' ? 'Dinero vendido por día' : 'Vendidos por día' }}</h3>
+              <app-bars [bars]="dayBars()" [best]="bestIndex()" [format]="axis" alt="Barras con lo vendido en cada día" />
+            </div>
+            <div class="panel">
+              <h3>{{ metric() === 'dinero' ? 'Dinero vendido por semana' : 'Vendidos por semana' }}</h3>
+              <p class="note">De lunes a domingo.</p>
+              <app-bars [bars]="weekData()" [best]="bestWeek()" [format]="axis" alt="Barras con lo vendido en cada semana" />
+            </div>
+          </div>
+          <div class="groups charts">
+            <div class="panel">
+              <h3>{{ metric() === 'dinero' ? 'Dinero vendido por día de la semana' : 'Vendidos por día de la semana' }}</h3>
+              <app-bars [bars]="weekBars()" [best]="bestWeekday()" [format]="axis" alt="Barras con lo vendido cada día de la semana" />
+            </div>
+            <div class="panel">
+              <h3>Mapa de calor · últimas 12 semanas</h3>
+              <p class="note">Cada cuadro es un día. Más oscuro, más ventas.</p>
+              <app-heatmap [days]="heat()" />
+            </div>
           </div>
           @if (sales().withoutDate) {
             <p class="count">{{ sales().withoutDate }} {{ sales().withoutDate === 1 ? 'vendido no tiene' : 'vendidos no tienen' }} fecha de venta (se marcaron directo en db.json), por eso no salen aquí. Edita el producto y se le pone la de hoy, o agrega <code>"soldAt": "2026-12-17"</code> en el db.json.</p>
@@ -243,6 +289,26 @@
             @if (sales().withoutDate) { Los {{ sales().withoutDate }} vendidos que hay se marcaron sin fecha: agrega <code>"soldAt": "2026-12-17"</code> en el db.json. }
             @else { Cuando marques un producto como vendido en este panel, aquí verás las gráficas. }
           </p>
+        }
+
+        <h2 class="sales-title">Cómo se reparten las ventas</h2>
+        @if (s.sold) {
+          <div class="groups charts donuts">
+            <div class="panel">
+              <h3>Vendido y por vender</h3>
+              <app-donut [slices]="stateSlices()" [centerTop]="soldPercent()" centerBottom="vendido" alt="Dona con lo vendido y lo disponible" />
+            </div>
+            <div class="panel">
+              <h3>Por categoría</h3>
+              <app-donut [slices]="categorySlices()" [centerTop]="'' + s.sold" centerBottom="vendidos" alt="Dona con lo vendido por categoría" />
+            </div>
+            <div class="panel">
+              <h3>Por colección</h3>
+              <app-donut [slices]="collectionSlices()" [inner]="0" alt="Pastel con lo vendido por colección" />
+            </div>
+          </div>
+        } @else {
+          <p class="count">Cuando marques productos como vendidos, aquí verás cómo se reparten.</p>
         }
 
         <h2 class="sales-title">Qué se vende más</h2>

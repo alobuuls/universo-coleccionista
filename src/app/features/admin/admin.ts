@@ -12,8 +12,11 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Analytics } from '../../core/analytics';
 import { normalize } from '../../core/catalog.utils';
-import { finalPrice, nextId, planRounding, realPhotos, Row, salesByDay, stats, today, toFile } from './admin.utils';
+import { cumulative, finalPrice, lastDays, nextId, planRounding, realPhotos, Row, salesByDay, salesByWeek, salesMap, salesSummary, Share, soldBy, stats, today, toFile } from './admin.utils';
 import { Bars } from './bars';
+import { Donut, Slice } from './donut';
+import { Heatmap } from './heatmap';
+import { Point, Trend } from './trend';
 import { EditDialog, EditData } from './edit-dialog';
 import { publishDb } from './github';
 import { Ranking } from './ranking';
@@ -42,7 +45,7 @@ const storage = {
 
 @Component({
   selector: 'app-admin',
-  imports: [CurrencyPipe, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatTabsModule, Bars, Ranking],
+  imports: [CurrencyPipe, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatTabsModule, Bars, Donut, Heatmap, Ranking, Trend],
   templateUrl: './admin.html',
   styleUrl: './admin.scss',
 })
@@ -125,6 +128,75 @@ export default class Admin {
     const max = Math.max(0, ...list.map((b) => b.value));
     return max ? list.findIndex((b) => b.value === max) : -1;
   });
+
+  // Semanas, comparativas y gráficas circulares
+  protected readonly summary = computed(() => salesSummary(this.rows()));
+  protected readonly weeks = computed(() => {
+    const all = salesByWeek(this.rows());
+    return this.range() === '30' ? all.slice(-8) : all;
+  });
+  protected readonly weekData = computed(() => {
+    const unit = this.metric() === 'dinero';
+    return this.weeks().map((w) => ({
+      label: this.short.format(new Date(`${w.start}T00:00:00Z`)),
+      long: `Semana del ${this.short.format(new Date(`${w.start}T00:00:00Z`))}`,
+      value: unit ? w.value : w.count,
+      text: this.text(w.count, w.value),
+    }));
+  });
+  protected readonly bestWeek = computed(() => {
+    const list = this.weekData();
+    const max = Math.max(0, ...list.map((b) => b.value));
+    return max ? list.findIndex((b) => b.value === max) : -1;
+  });
+  /** Lo vendido acumulado: sube cada vez que se vende algo. */
+  protected readonly trend = computed<Point[]>(() => {
+    const unit = this.metric() === 'dinero';
+    const all = cumulative(this.sales().days);
+    return (this.range() === '30' ? all.slice(-30) : all).map((d) => ({
+      label: this.short.format(new Date(`${d.date}T00:00:00Z`)),
+      long: this.longDate(d.date),
+      value: unit ? d.value : d.count,
+      text: `${this.text(d.count, d.value)} en total`,
+    }));
+  });
+  protected readonly heat = computed(() => {
+    const unit = this.metric() === 'dinero';
+    return lastDays(salesMap(this.rows()), 84).map((d) => ({
+      date: d.date,
+      long: this.longDate(d.date),
+      value: unit ? d.value : d.count,
+      text: d.count ? this.text(d.count, d.value) : 'sin ventas',
+    }));
+  });
+  protected readonly stateSlices = computed<Slice[]>(() => {
+    const s = this.stats();
+    const unit = this.metric() === 'dinero';
+    return [
+      { name: 'Vendidos', value: unit ? s.soldValue : s.sold, text: unit ? this.cop.format(s.soldValue) : String(s.sold), color: 'var(--brand)' },
+      { name: 'Disponibles', value: unit ? s.availableValue : s.available, text: unit ? this.cop.format(s.availableValue) : String(s.available), color: 'var(--accent)' },
+    ];
+  });
+  protected readonly soldPercent = computed(() => {
+    const s = this.stats();
+    const unit = this.metric() === 'dinero';
+    const sold = unit ? s.soldValue : s.sold, all = sold + (unit ? s.availableValue : s.available);
+    return all ? `${Math.round((sold / all) * 100)}%` : '0%';
+  });
+  protected readonly categorySlices = computed(() => this.slices(soldBy(this.rows(), 'category', 'Sin categoría')));
+  protected readonly collectionSlices = computed(() => this.slices(soldBy(this.rows(), 'collection', 'Sin colección')));
+  /** Las 5 más vendidas y el resto junto en "Otras", para que no haya rebanadas diminutas. */
+  private slices(list: Share[]): Slice[] {
+    const unit = this.metric() === 'dinero';
+    const make = (name: string, count: number, value: number, color?: string): Slice => ({ name, value: unit ? value : count, text: this.text(count, value), color });
+    const ranked = [...list].sort((a, b) => (unit ? b.value - a.value : b.count - a.count));
+    const top = ranked.slice(0, 5).map((s) => make(s.name, s.count, s.value));
+    const rest = ranked.slice(5);
+    if (rest.length) top.push(make('Otras', rest.reduce((n, s) => n + s.count, 0), rest.reduce((n, s) => n + s.value, 0), 'var(--other)'));
+    return top;
+  }
+  protected readonly pct = (n: number | null) => (n === null ? '' : `${n > 0 ? '+' : ''}${n}%`);
+
   protected readonly visits = signal<string | null>(null);
   /** Fecha desde la que se muestran las visitas (las anteriores siguen en GoatCounter, solo no se suman aquí). */
   protected readonly since = signal<string | null>(storage.get('localStorage', SINCE));

@@ -23,8 +23,8 @@ import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/c
     }
     <header>
       <a class="brand" routerLink="/">
-        <img src="logo.svg" alt="" width="32" height="32" />
-        {{ name }}
+        <img src="logo.png"  alt="Logo Universo Coleccionista" title="Logo Universo Coleccionista" />
+        <span>{{ name }}</span>
       </a>
       <span class="tools">
       <a mat-icon-button routerLink="/favoritos" [matBadge]="liked()" [matBadgeHidden]="!liked()" matBadgeSize="medium" aria-hidden="false"
@@ -64,7 +64,11 @@ import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/c
   styles: `
     header { width: min(1200px, 100% - 32px); margin-inline: auto; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .tools { display: flex; align-items: center; gap: 4px; }
-    .brand { display: inline-flex; align-items: center; gap: 10px; font: 800 1.35rem var(--font-display); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font: 800 clamp(1.5rem, calc(7vw - 1rem), 1rem) var(--font-display); color: var(--brand) }
+    .brand img { object-fit: contain; height: 7rem; }
+    @media (max-width: 400px) {
+    .brand span { display: none; }
+    }
     :host { display: flex; flex-direction: column; min-height: 100vh; }
     main { flex: 1; outline: none; }
     footer { background: var(--footer); color: #fff; padding: 32px 16px; text-align: center; }
