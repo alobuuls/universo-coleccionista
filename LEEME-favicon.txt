@@ -1,4 +1,0 @@
-Pega esto en el <head> de src/index.html (reemplaza todas las lineas <link rel="icon"...> y <link rel="shortcut icon"...> que tengas):
-
-
-Los archivos van dentro de public/. Si cambias el logo otra vez, sube el numero (?v=3).
