@@ -100,6 +100,9 @@ export function stats(rows: Row[], month = today().slice(0, 7)) {
     availableValue: sum(available),
     /** Disponibles sin un precio válido: no suman al valor. */
     unpriced: available.filter((r) => priceOf(r) <= 0).length,
+    unpricedNames: available.filter((r) => priceOf(r) <= 0).map((r) => r.name),
+    /** Valor de lo disponible a precio de lista (sin descuentos). */
+    listValue: available.reduce((t, r) => t + priceOf(r), 0),
     soldValue: sum(sold),
     soldThisMonth: sold.filter((r) => r.soldAt?.startsWith(month)).length,
     withoutPhoto: rows.filter((r) => !realPhotos(r).length).length,

@@ -55,6 +55,17 @@ interface Message extends Reply {
                     }
                   </ul>
                 }
+                @if (m.links?.length) {
+                  <div class="links">
+                    @for (l of m.links; track l.label) {
+                      @if (l.url) {
+                        <a [href]="l.url" target="_blank" rel="noopener">@if (l.icon) { <app-social-icon [name]="l.icon" /> } {{ l.label }}</a>
+                      } @else {
+                        <a [routerLink]="l.route" [queryParams]="l.query" (click)="onNavigate()">{{ l.label }}</a>
+                      }
+                    }
+                  </div>
+                }
                 @if (m.whatsapp) {
                   <a class="wa" [href]="wa(m.whatsapp)" target="_blank" rel="noopener"><app-social-icon name="whatsapp" /> Continuar por WhatsApp</a>
                 }
@@ -124,6 +135,9 @@ interface Message extends Reply {
     .ask { display: block; padding: 8px; text-align: center; border-top: 1px solid var(--line); font-size: .82rem; color: var(--brand); text-decoration: none; font-weight: 600; }
     .wa { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--g); color: #fff; text-decoration: none; font-weight: 700; font-size: .9rem; }
     .wa app-social-icon { width: 20px; height: 20px; } .wa app-social-icon ::ng-deep path { fill: #fff; }
+    .links { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+    .links a { display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); text-decoration: none; font-weight: 600; font-size: .9rem; }
+    .links a:hover { border-color: var(--brand); }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chips button { min-height: 36px; padding: 0 14px; border: 1px solid var(--brand); border-radius: 999px; background: transparent; color: var(--brand); font: 600 .85rem var(--font-body); cursor: pointer; }
     .chips button:hover { background: var(--brand-soft); }

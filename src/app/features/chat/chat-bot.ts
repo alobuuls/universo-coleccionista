@@ -1,4 +1,5 @@
 import { countBy, normalize, publicName } from '../../core/catalog.utils';
+import { FACEBOOK, INSTAGRAM, WHATSAPP } from '../../core/contact';
 import { CatalogItem } from '../../core/product';
 
 /** Respuestas que dependen del negocio. Se editan en public/data/chatbot.json; lo que falte se resuelve por WhatsApp. */
@@ -11,10 +12,21 @@ export interface ChatConfig {
   mayorista?: string;
 }
 
+export interface ReplyLink {
+  label: string;
+  /** Enlace externo... */
+  url?: string;
+  /** ...o una página de la tienda (con filtros opcionales). */
+  route?: string;
+  query?: Record<string, string>;
+  icon?: 'whatsapp' | 'instagram' | 'facebook';
+}
+
 export interface Reply {
   text: string;
   products?: CatalogItem[];
   chips?: string[];
+  links?: ReplyLink[];
   /** Si viene, se ofrece seguir por WhatsApp con este texto ya escrito. */
   whatsapp?: string;
 }
@@ -26,7 +38,7 @@ export const START_CHIPS = ['Ofertas', 'Cajas sorpresa', 'Llaveros', 'Cómo comp
 const STOP = new Set(
   ('de del el la los las un una unos unas que me mi para con y o en a por favor tienen tiene tienes hay precio precios cuanto cuesta cuestan vale valor valen quiero busco necesito ' +
     'mostrar muestrame muestra ver dame info informacion sobre algun alguna algo si es esta estan son hola buenas quisiera saber como se puedo pueden ' +
-    'disponible disponibles quedan queda stock unidades tienda productos producto lo le al ya mas muy tambien hasta menos maximo max bajo presupuesto mil pesos cop').split(' '),
+    'disponible disponibles quedan queda stock unidades tienda productos producto lo le al ya mas muy tambien hasta menos maximo max bajo presupuesto mil pesos cop ok okay listo bueno claro dale jeje jiji').split(' '),
 );
 
 const stem = (word: string) => (word.length > 4 ? word.replace(/(es|s)$/, '') : word);
@@ -48,13 +60,56 @@ const askAbout = (p: CatalogItem, link: string) =>
   `Hola, quiero información de: ${publicName(p.name)} (${money(p.finalPrice)})\n${link}`;
 export { askAbout, stockText };
 
-/** Productos que mejor coinciden con lo escrito (nombre, colección y categoría). */
-export function searchProducts(products: CatalogItem[], text: string, budget: number | null = null) {
-  const tokens = normalize(text)
+/** Distancia de edición (para tolerar errores de tipeo como "prodcutos"). */
+function distance(a: string, b: string) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+
+const FUZZY_STOP = [...STOP].filter((w) => w.length >= 6);
+const isFiller = (t: string) =>
+  STOP.has(t) || (t.length >= 6 && FUZZY_STOP.some((w) => Math.abs(w.length - t.length) <= 1 && distance(w, t) <= (t.length >= 8 ? 2 : 1)));
+
+/** Palabras que sirven para buscar (sin saludos, relleno ni plurales). */
+export function keywords(text: string) {
+  return normalize(text)
     .replace(/[^a-z0-9ñ\s]/g, ' ')
     .split(/\s+/)
-    .filter((t) => t.length >= 3 && !STOP.has(t) && !/^\d+$/.test(t))
+    .filter((t) => t.length >= 3 && !isFiller(t) && !/^\d+$/.test(t) && !/^(ja|je|ji|jo|ha|he|ah|js)+$/.test(t))
     .map(stem);
+}
+
+/** Colección a la que se refiere el mensaje, si la tienda la tiene. */
+export function findCollection(text: string, products: CatalogItem[]) {
+  const n = ` ${normalize(text).replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ')} `;
+  const names = [...new Set(products.map((p) => p.collection).filter((c): c is string => !!c))];
+  return names.find((c) => {
+    const nc = normalize(c).replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (n.includes(` ${nc} `) || n.includes(` ${stem(nc)} `)) return true;
+    return nc.split(' ').some((w) => w.length >= 5 && n.includes(` ${w} `));
+  });
+}
+
+/** Algunas opciones variadas y disponibles: una por colección, de las más grandes. */
+export function suggestions(products: CatalogItem[], limit = 4) {
+  const featured = products.filter((p) => p.stock > 0 && (p.tag === 'Destacado' || p.tag === 'Nuevo'));
+  const picks: CatalogItem[] = [];
+  const seen = new Set<string>();
+  const add = (p?: CatalogItem) => {
+    if (p && !picks.includes(p) && !seen.has(p.collection ?? p.id)) { picks.push(p); seen.add(p.collection ?? p.id); }
+  };
+  featured.forEach(add);
+  for (const c of countBy(products, 'collection')) add(products.find((p) => p.collection === c.name && p.stock > 0));
+  return picks.slice(0, limit);
+}
+
+/** Productos que mejor coinciden con lo escrito (nombre, colección y categoría). */
+export function searchProducts(products: CatalogItem[], text: string, budget: number | null = null) {
+  const tokens = keywords(text);
   const pool = budget ? products.filter((p) => p.finalPrice <= budget) : products;
   if (!tokens.length) return budget ? pool.filter((p) => p.stock > 0).sort((a, b) => b.finalPrice - a.finalPrice) : [];
   const need = Math.max(1, Math.ceil(tokens.length * 0.6));
@@ -98,17 +153,14 @@ export function answer(input: string, products: CatalogItem[], config: ChatConfi
   if (has(n, /\b(gracias|muchas gracias|listo gracias|chao|adios|hasta luego)\b/)) {
     return { text: '¡Con gusto! 💜 Si te queda otra duda, aquí estoy.', chips: ['Ofertas', 'Hablar por WhatsApp'] };
   }
-  if (has(n, /\b(asesor|humano|persona|hablar|whatsapp|wasap|contactar|contacto|llamar|escribir)\b/)) {
-    return { text: 'Claro, te atiende una persona por WhatsApp. Toca el botón y te respondemos en cuanto podamos. 💬', whatsapp: 'Hola, quiero hablar con un asesor.' };
-  }
   if (has(n, /\b(como (compro|pido|hago|puedo comprar|se compra|funciona)|comprar|pedido|pedir|apartar|reservar)\b/)) {
     return {
       text:
-        'Comprar es fácil:\n1. Elige tu producto en la tienda.\n2. En su página toca "Comprar por WhatsApp" (te llevará con el nombre y el precio ya escritos).\n3. Allí confirmamos disponibilidad, forma de pago y entrega.\nSi quieres, dime qué te gustó y te lo busco.',
+        'Comprar es fácil:\n1. Elige tu producto en la tienda.\n2. En su página toca "Comprar por WhatsApp" (te llevará con el nombre y el precio ya escritos).\n3. Allí confirmamos disponibilidad, forma de pago y entrega.\nAntes de comprar ten en cuenta que no aceptamos devoluciones.\nSi quieres, dime qué te gustó y te lo busco.',
       chips: ['Ofertas', 'Envíos', 'Formas de pago'],
     };
   }
-  if (has(n, /\b(envio|envios|envian|enviar|domicilio|despacho|entrega|entregan|llega|mandan|mandar|flete)\b/)) {
+  if (has(n, /\b(envios?|envian|enviar|enviado|domicilios?|despachos?|entregas?|entregan|llega|llegan|mandan|mandar|flete|fletes|transportadora|guia|rastrear|rastreo)\b/)) {
     return handoff(config.envios || FALLBACK('Los envíos y su costo dependen de tu ciudad.'));
   }
   if (has(n, /\b(pago|pagos|pagar|nequi|daviplata|transferencia|efectivo|tarjeta|contraentrega|bancolombia|formas? de pago)\b/)) {
@@ -126,7 +178,24 @@ export function answer(input: string, products: CatalogItem[], config: ChatConfi
   if (has(n, /\b(mayor|mayorista|revender|distribuir|distribuidor|por cantidad)\b/)) {
     return handoff(config.mayorista || FALLBACK('Para compras al por mayor te armamos un precio especial.'));
   }
-  if (has(n, /\b(colecciones|categorias|catalogo|que (venden|tienen|manejan|hay))\b/)) {
+  if (
+    has(n, /\b(instagram|insta|facebook|face|fb|redes?|red social|redes sociales|numero|telefono|celular|whatsapp|wasap)\b/) &&
+    !has(n, /\b(hablar|asesor|humano|persona|escribir|contactar|llamar)\b/)
+  ) {
+    return {
+      text: `¡Claro! Estas son nuestras redes y nuestro WhatsApp (${WHATSAPP.label}):`,
+      links: [
+        { label: `WhatsApp ${WHATSAPP.label}`, url: `https://wa.me/${WHATSAPP.number}`, icon: 'whatsapp' },
+        { label: 'Instagram', url: INSTAGRAM, icon: 'instagram' },
+        { label: 'Facebook', url: FACEBOOK, icon: 'facebook' },
+      ],
+      chips: ['Ofertas', 'Cómo comprar'],
+    };
+  }
+  if (has(n, /\b(asesor|humano|persona|hablar|whatsapp|wasap|contactar|contacto|llamar|escribir)\b/)) {
+    return { text: 'Claro, te atiende una persona por WhatsApp. Toca el botón y te respondemos en cuanto podamos. 💬', whatsapp: 'Hola, quiero hablar con un asesor.' };
+  }
+  if (has(n, /\b(colecciones|categorias|catalogo|que (venden|tienen|manejan|hay))\b/) && !findCollection(n, products)) {
     const cols = countBy(products, 'collection').slice(0, 8).map((c) => c.name);
     const cats = countBy(products, 'category').slice(0, 6).map((c) => c.name);
     return {
@@ -163,6 +232,31 @@ export function answer(input: string, products: CatalogItem[], config: ChatConfi
   }
 
   const found = searchProducts(products, n, budget);
+  const collection = findCollection(n, products);
+  if (collection && !budget) {
+    const words = normalize(collection).replace(/[^a-z0-9ñ\s]/g, ' ').split(/\s+/).map(stem);
+    const extra = keywords(n).filter((t) => !words.some((w) => w.includes(t) || t.includes(w)));
+    // Palabras desconocidas (typos) que no coinciden con ningún producto no cuentan.
+    if (!extra.length || !found.length) {
+      const mine = products.filter((p) => p.collection === collection && p.stock > 0);
+      const link: ReplyLink = { label: `Ver todo ${collection}`, route: '/', query: { coleccion: collection } };
+      if (mine.length) {
+        const best = [...mine].sort((a, b) => b.discount - a.discount || b.stock - a.stock);
+        return {
+          text: `¡Sí! Tenemos ${mine.length} producto${mine.length === 1 ? '' : 's'} de ${collection} disponible${mine.length === 1 ? '' : 's'}${mine.length > 4 ? '. Te muestro algunos:' : ':'}`,
+          products: best.slice(0, 4),
+          links: mine.length > 4 ? [link] : undefined,
+          whatsapp: `Hola, quiero información de los productos de ${collection}.`,
+        };
+      }
+      return {
+        text: `Los de ${collection} están agotados por ahora, pero pronto incluiremos más. Mientras tanto, mira estas opciones:`,
+        products: suggestions(products),
+        chips: countBy(products, 'collection').slice(0, 4).map((c) => c.name),
+        whatsapp: `Hola, quiero que me avisen cuando haya productos de ${collection}.`,
+      };
+    }
+  }
   const wantsStock = has(n, /\b(quedan|queda|disponible|disponibles|stock|unidades|hay)\b/);
 
   if (found.length) {
@@ -180,9 +274,21 @@ export function answer(input: string, products: CatalogItem[], config: ChatConfi
     return { text: intro + note, products: shown, whatsapp: 'Hola, quiero información de un producto.', chips: ['Cómo comprar'] };
   }
 
+  if (!keywords(n).length) {
+    return {
+      text: 'No te entendí bien. Escríbeme el nombre de un producto, una colección (Harry Potter, Marvel…) o una categoría (llaveros, imanes…). También puedo pasarte con una persona.',
+      chips: ['Ofertas', 'Cajas sorpresa', 'Hablar por WhatsApp'],
+    };
+  }
+  // Preguntas de tipo "cómo / cuándo / dónde..." que no son un producto: pasa con una persona.
+  if (/^(como|cuando|donde|por que|porque|cual|cuales|que pasa|se puede|puedo|pueden|hacen|aceptan)\b/.test(n)) {
+    return handoff('Esa duda prefiero que te la resuelva una persona para no darte información equivocada. Toca el botón y te respondemos por WhatsApp. 💬');
+  }
+  const what = input.trim().slice(0, 40);
   return {
-    text: 'No encontré algo con esa descripción. Prueba con el nombre del producto, la colección (Harry Potter, Marvel…) o la categoría (llaveros, imanes…). También puedo pasarte con una persona.',
-    chips: ['Ofertas', 'Cajas sorpresa', 'Hablar por WhatsApp'],
+    text: `Por ahora no tenemos "${what}", pero pronto lo incluiremos. Mientras tanto, mira estas opciones:`,
+    products: suggestions(products),
+    chips: countBy(products, 'collection').slice(0, 4).map((c) => c.name),
     whatsapp: `Hola, busco esto y no lo encontré en la tienda: ${input.trim().slice(0, 120)}`,
   };
 }

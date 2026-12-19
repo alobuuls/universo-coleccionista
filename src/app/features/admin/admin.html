@@ -208,7 +208,8 @@
           <div>
             <dt>Valor disponible</dt>
             <dd>{{ s.availableValue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</dd>
-            @if (s.unpriced) { <span class="warn-note">{{ s.unpriced }} sin precio válido (no suman)</span> }
+            <span class="warn-note">Con descuentos aplicados · sin ellos: {{ s.listValue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</span>
+            @if (s.unpriced) { <span class="warn-note">Sin precio (no suma): {{ s.unpricedNames.join(', ') }}</span> }
           </div>
           <div><dt>Total vendido</dt><dd>{{ s.soldValue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</dd></div>
           <div><dt>Sin foto</dt><dd>{{ s.withoutPhoto }}</dd></div>

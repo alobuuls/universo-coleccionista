@@ -1,5 +1,6 @@
 import { toCatalog } from '../../core/catalog.utils';
 import { Product } from '../../core/product';
+import { FACEBOOK, INSTAGRAM, WHATSAPP } from '../../core/contact';
 import { answer, parseBudget, searchProducts } from './chat-bot';
 
 const p = (id: string, name: string, extra: Partial<Product> = {}): Product => ({
@@ -63,7 +64,55 @@ describe('asistente', () => {
 
   it('si no encuentra nada ofrece una persona', () => {
     const r = answer('zzzzz qqqq', items);
-    expect(r.text).toMatch(/No encontré/);
+    expect(r.text).toMatch(/pronto lo incluiremos/);
+    expect(r.products?.length).toBeGreaterThan(0);
     expect(r.whatsapp).toContain('zzzzz qqqq');
+  });
+
+  it('redes sociales y WhatsApp: da los enlaces de contact.ts', () => {
+    for (const q of ['tienen instagram?', 'cuál es su facebook', 'sus redes sociales', 'dame el número de whatsapp']) {
+      const urls = answer(q, items).links?.map((l) => l.url);
+      expect(urls, q).toEqual([`https://wa.me/${WHATSAPP.number}`, INSTAGRAM, FACEBOOK]);
+    }
+    expect(answer('hablar por whatsapp', items).links).toBeUndefined();
+    expect(answer('hablar por whatsapp', items).whatsapp).toBeTruthy();
+  });
+
+  it('colección que sí tienen: cuenta y muestra sus productos', () => {
+    const r = answer('tienes productos de harry potter?', items);
+    expect(r.text).toMatch(/¡Sí! Tenemos 1 producto de Harry Potter/);
+    expect(r.products?.map((x) => x.id)).toEqual(['c']);
+    const many = toCatalog(Array.from({ length: 6 }, (_, i) => p(`m${i}`, `Figura marvel ${i}`, { collection: 'Marvel', category: 'Figuras' })));
+    const r2 = answer('tienes productos de marvel', many);
+    expect(r2.products?.length).toBe(4);
+    expect(r2.links?.[0]).toMatchObject({ route: '/', query: { coleccion: 'Marvel' } });
+  });
+
+  it('colección que no tienen: dice que pronto y sugiere otras', () => {
+    const r = answer('tienen productos de pokemon?', items);
+    expect(r.text).toMatch(/pronto/);
+    expect(r.products?.length).toBeGreaterThan(0);
+    expect(new Set(r.products?.map((x) => x.collection)).size).toBe(r.products?.length);
+  });
+
+  it('tolera errores de tipeo al preguntar por una colección', () => {
+    const r = answer('tienes prodcutos de harry potter?', items);
+    expect(r.text).toMatch(/¡Sí! Tenemos 1 producto de Harry Potter/);
+  });
+
+  it('"qué hay de <colección>" muestra productos, no la lista general', () => {
+    const r = answer('y que hay sobre harry potter', items);
+    expect(r.products?.map((x) => x.id)).toEqual(['c']);
+  });
+
+  it('domicilios (plural) y dudas generales no se tratan como producto', () => {
+    expect(answer('como funcionan los domicilios', items).text).not.toMatch(/no tenemos/i);
+    expect(answer('como funcionan los domicilios', items).whatsapp).toBeTruthy();
+    const r = answer('cuando abren los fines de semana', items);
+    expect(r.text).not.toMatch(/no tenemos/i);
+  });
+
+  it('un mensaje sin palabras útiles no promete nada', () => {
+    expect(answer('jajaja ok', items).text).toMatch(/No te entendí/);
   });
 });
