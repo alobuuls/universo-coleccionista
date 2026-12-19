@@ -1,0 +1,27 @@
+name = "uc-shop-whatsapp"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# IA gratuita de Cloudflare (Workers AI)
+[ai]
+binding = "AI"
+
+# Memoria del bot: conversaciones y pedidos. Crea el espacio con:
+#   npx wrangler kv namespace create BOT
+# y pega aquí el "id" que te devuelve.
+[[kv_namespaces]]
+binding = "BOT"
+id = "aba061bb3d1a474fa491d93d8e4abeb8"
+
+[vars]
+SITE_URL = "https://alobuuls.github.io/universo-coleccionista/"
+# ID del número de teléfono (WhatsApp > Configuración de la API). No es secreto.
+PHONE_NUMBER_ID = "1566883599843984"
+# Tu WhatsApp personal, para que el bot te avise de pedidos (con 57 y sin +).
+OWNER_NUMBER = "573011441633"
+# Varios modelos separados por coma: si el primero falla, usa el siguiente.
+# (llama-3.1-8b-instruct fue retirado por Cloudflare el 30/05/2026)
+AI_MODEL = "@cf/google/gemma-4-26b-a4b-it, @cf/meta/llama-3.3-70b-instruct-fp8-fast"
+
+# Los secretos NO van aquí. Se cargan con "npx wrangler secret put NOMBRE":
+#   WHATSAPP_TOKEN, VERIFY_TOKEN, APP_SECRET, ADMIN_KEY

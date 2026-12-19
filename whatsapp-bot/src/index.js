@@ -1,0 +1,114 @@
+import { buildCatalog } from './catalog.js';
+import { handle } from './brain.js';
+
+const GRAPH = 'https://graph.facebook.com/v23.0';
+
+async function verifySignature(body, header, secret) {
+  if (!header || !secret) return false;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body));
+  const hex = 'sha256=' + [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return hex.length === header.length && hex.split('').every((c, i) => c === header[i]);
+}
+
+async function cached(env, name, url, ttl) {
+  const hit = await env.BOT.get(`c:${name}`, 'json');
+  if (hit) return hit;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${name}: ${res.status}`);
+  const data = await res.json();
+  await env.BOT.put(`c:${name}`, JSON.stringify(data), { expirationTtl: ttl });
+  return data;
+}
+
+function makeIo(env) {
+  const site = env.SITE_URL.endsWith('/') ? env.SITE_URL : env.SITE_URL + '/';
+  return {
+    siteUrl: site,
+    owner: env.OWNER_NUMBER,
+    kv: env.BOT,
+    now: () => new Date(),
+    // El catálogo se refresca cada 5 minutos: lo que publiques en la tienda llega solo al bot.
+    catalog: async () => buildCatalog(await cached(env, 'db', `${site}data/db.json`, 300)),
+    config: async () => ({ envios: '', pagos: '', horario: '', devoluciones: '', ...(await cached(env, 'cfg', `${site}data/chatbot.json`, 300)) }),
+    // AI_MODEL admite varios modelos separados por coma. Cada uno tiene un tiempo máximo:
+    // Cloudflare corta el trabajo en segundo plano a los ~30 s, así que hay que responder antes.
+    ai: async (messages) => {
+      const models = (env.AI_MODEL || '@cf/google/gemma-4-26b-a4b-it').split(',').map((m) => m.trim()).filter(Boolean);
+      const limits = [14000, 9000];
+      const errors = [];
+      for (const [i, model] of models.entries()) {
+        const name = model.split('/').pop();
+        let timer;
+        try {
+          const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('tardó demasiado')), limits[i] ?? 8000); });
+          const out = await Promise.race([env.AI.run(model, { messages, max_tokens: 400, temperature: 0.3 }), timeout]);
+          const text = out?.response ?? out?.choices?.[0]?.message?.content ?? out?.result?.response ?? '';
+          if (String(text).trim()) return String(text);
+          errors.push(`${name}: vacía → ${JSON.stringify(out).slice(0, 200)}`);
+        } catch (e) {
+          errors.push(`${name}: ${String(e?.message ?? e).slice(0, 200)}`);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      console.error('AI error', errors.join(' | '));
+      throw new Error(errors.join(' | '));
+    },
+    send: async (to, text) => {
+      const res = await fetch(`${GRAPH}/${env.PHONE_NUMBER_ID}/messages`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${env.WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'text', text: { body: text, preview_url: true } }),
+      });
+      if (!res.ok) console.error('WhatsApp send failed', res.status, await res.text());
+    },
+  };
+}
+
+async function process(env, payload) {
+  const io = makeIo(env);
+  for (const entry of payload.entry ?? []) {
+    for (const change of entry.changes ?? []) {
+      for (const msg of change.value?.messages ?? []) {
+        if (await env.BOT.get(`m:${msg.id}`)) continue; // Meta reintenta: no responder dos veces
+        await env.BOT.put(`m:${msg.id}`, '1', { expirationTtl: 86400 });
+        try {
+          if (msg.type === 'text') await handle(io, msg.from, msg.text.body);
+          else await io.send(msg.from, 'Por ahora solo puedo leer mensajes de texto. Escríbeme lo que buscas o dime "asesor" para hablar con una persona. 💜');
+        } catch (e) {
+          console.error('handle error', e);
+          await io.send(msg.from, 'Tuve un problema técnico. Ya le avisé al dueño y te responde pronto. 💬').catch(() => {});
+        }
+      }
+    }
+  }
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+
+    // Meta verifica el webhook con este GET.
+    if (request.method === 'GET' && url.pathname === '/webhook') {
+      const ok = url.searchParams.get('hub.mode') === 'subscribe' && url.searchParams.get('hub.verify_token') === env.VERIFY_TOKEN;
+      return ok ? new Response(url.searchParams.get('hub.challenge')) : new Response('Forbidden', { status: 403 });
+    }
+
+    if (request.method === 'POST' && url.pathname === '/webhook') {
+      const body = await request.text();
+      if (!(await verifySignature(body, request.headers.get('x-hub-signature-256'), env.APP_SECRET))) return new Response('Bad signature', { status: 401 });
+      ctx.waitUntil(process(env, JSON.parse(body)));
+      return new Response('ok');
+    }
+
+    // Lista de pedidos: /pedidos?clave=TU_ADMIN_KEY
+    if (url.pathname === '/pedidos' && env.ADMIN_KEY && url.searchParams.get('clave') === env.ADMIN_KEY) {
+      const { keys } = await env.BOT.list({ prefix: 'o:' });
+      const orders = await Promise.all(keys.map((k) => env.BOT.get(k.name, 'json')));
+      return Response.json(orders.sort((a, b) => (b.at ?? '').localeCompare(a.at ?? '')));
+    }
+
+    return new Response('Uc Shop WhatsApp bot');
+  },
+};
