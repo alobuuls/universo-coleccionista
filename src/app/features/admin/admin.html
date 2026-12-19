@@ -82,6 +82,49 @@
       </section>
     }
 
+    @if (showInsta()) {
+      <section class="github insta">
+        <h2><app-social-icon name="instagram" /> Publicar en Instagram (&#64;{{ handle }})</h2>
+        @if (insta(); as c) {
+          <p class="insta-state">
+            Conectado como <strong>&#64;{{ c.username || handle }}</strong>. El token se guardó hace {{ instaAge() }} {{ instaAge() === 1 ? 'día' : 'días' }}{{ c.token.startsWith('EAA') ? '' : ' y dura 60' }}.
+            @if (instaAge() >= 45) { <strong class="soon">Renuévalo pronto.</strong> }
+          </p>
+          <div class="github-row">
+            @if (!c.token.startsWith('EAA')) {
+              <button mat-stroked-button type="button" [disabled]="instaBusy()" (click)="renewInstagram()"><mat-icon>autorenew</mat-icon> Renovar token</button>
+            }
+            <button mat-button type="button" (click)="forgetInstagram()">Desconectar</button>
+            <button mat-button type="button" (click)="showInsta.set(false)">Cerrar</button>
+          </div>
+        } @else {
+          <ol>
+            <li>La cuenta <strong>&#64;{{ handle }}</strong> debe ser <strong>profesional</strong> (Empresa o Creador): en Instagram, Configuración → Tipo de cuenta.</li>
+            <li>
+              En <strong>developers.facebook.com</strong> crea una app de tipo <strong>Empresa</strong>. Sirven dos tipos de token:
+              <strong>Instagram</strong> (<code>IGAA…</code>, con <em>Generate token</em> en Instagram → API setup with Instagram business login; permisos
+              <code>instagram_business_basic</code> e <code>instagram_business_content_publish</code>) o
+              <strong>Facebook</strong> (<code>EAA…</code>, de la Página vinculada; permisos <code>pages_show_list</code>, <code>instagram_basic</code> e <code>instagram_content_publish</code>).
+            </li>
+            <li>Pégalo aquí. Se guarda solo en este navegador. El de Instagram dura 60 días y se renueva con un botón; el de Facebook hay que generarlo de nuevo.</li>
+          </ol>
+          <div class="github-row">
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>Token de Instagram</mat-label>
+              <input matInput #ig type="password" autocomplete="off" placeholder="IGAA… o EAA…" />
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>ID de la cuenta (solo si lo pide)</mat-label>
+              <input matInput #igid inputmode="numeric" autocomplete="off" placeholder="1784…" />
+            </mat-form-field>
+            <button mat-flat-button type="button" [disabled]="instaBusy()" (click)="connectInstagram(ig.value, igid.value)">{{ instaBusy() ? 'Comprobando…' : 'Conectar' }}</button>
+            <button mat-button type="button" (click)="showInsta.set(false)">Cerrar</button>
+          </div>
+        }
+        <p class="hint">Instagram descarga la foto desde su dirección en internet: debe ser pública y en JPG. Si una foto falla, elige otra del producto.</p>
+      </section>
+    }
+
     <mat-tab-group animationDuration="0ms">
       <mat-tab label="Productos">
         @let c = counts();
@@ -96,6 +139,7 @@
           <mat-menu #more>
             <button mat-menu-item type="button" (click)="roundPrices()"><mat-icon>sell</mat-icon> Terminar precios en 900</button>
             <button mat-menu-item type="button" (click)="download()"><mat-icon>download</mat-icon> Descargar db.json</button>
+            <button mat-menu-item type="button" (click)="showInsta.set(!showInsta())"><mat-icon>photo_camera</mat-icon> Conexión con Instagram</button>
           </mat-menu>
         </div>
         <div class="filters" role="group" aria-label="Filtrar productos">
@@ -118,17 +162,19 @@
                   <span>{{ r.category }}</span>
                   <span class="id">{{ r.id }}</span>
                 </div>
-                @if (r.sold || r.featured || r.new || (r.sale ?? r.discount)) {
+                @if (r.sold || r.featured || r.new || (r.sale ?? r.discount) || posted()[r.id]) {
                   <div class="chips">
                     @if (r.sold) { <span class="chip gone">Vendido</span> }
                     @if (r.featured) { <span class="chip star"><mat-icon>star</mat-icon> Destacado</span> }
                     @if (r.new) { <span class="chip fresh">Nuevo</span> }
                     @if (r.sale ?? r.discount) { <span class="chip deal">-{{ r.sale ?? r.discount }}%</span> }
+                    @if (posted()[r.id]; as p) { <span class="chip insta" [title]="'Publicado el ' + (p.at | date: 'd MMM y')"><app-social-icon name="instagram" [mono]="true" /> En Instagram</span> }
                   </div>
                 }
               </div>
               <div class="actions">
                 <button mat-stroked-button type="button" (click)="toggleSold(r)">{{ r.sold ? 'Volver a vender' : 'Marcar vendido' }}</button>
+                <button mat-icon-button type="button" class="ig" (click)="postInstagram(r)" [attr.aria-label]="'Publicar en Instagram: ' + r.name" title="Publicar en Instagram"><app-social-icon name="instagram" /></button>
                 <button mat-icon-button type="button" (click)="edit(r)" [attr.aria-label]="'Editar ' + r.name"><mat-icon>edit</mat-icon></button>
                 <button mat-icon-button type="button" [matMenuTriggerFor]="rowMenu" [matMenuTriggerData]="{ row: r }" [attr.aria-label]="'Más acciones de ' + r.name"><mat-icon>more_vert</mat-icon></button>
               </div>
@@ -159,7 +205,11 @@
           <div><dt>Disponibles</dt><dd>{{ s.available }}</dd></div>
           <div><dt>Vendidos</dt><dd>{{ s.sold }}</dd></div>
           <div><dt>Vendidos este mes</dt><dd>{{ s.soldThisMonth }}</dd></div>
-          <div><dt>Valor disponible</dt><dd>{{ s.availableValue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</dd></div>
+          <div>
+            <dt>Valor disponible</dt>
+            <dd>{{ s.availableValue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</dd>
+            @if (s.unpriced) { <span class="warn-note">{{ s.unpriced }} sin precio válido (no suman)</span> }
+          </div>
           <div><dt>Total vendido</dt><dd>{{ s.soldValue | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</dd></div>
           <div><dt>Sin foto</dt><dd>{{ s.withoutPhoto }}</dd></div>
           <div><dt>Visitas a la tienda{{ since() ? ' desde ' + longDate(since()!).split(',')[1].trim() : '' }}</dt><dd>{{ visits() ?? '—' }}</dd></div>

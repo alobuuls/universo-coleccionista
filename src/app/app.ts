@@ -9,19 +9,21 @@ import { ThemeService } from './core/theme';
 import { Analytics } from './core/analytics';
 import { CatalogService } from './core/catalog.service';
 import { MatIconModule } from '@angular/material/icon';
+import { Chat } from './features/chat/chat';
 import { Snow } from './shared/snow';
 import { SocialIcon } from './shared/social-icon';
 import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/contact';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, MatProgressBarModule, MatButtonModule, MatIconModule, MatMenuModule, MatBadgeModule, SocialIcon, Snow],
+  imports: [RouterOutlet, RouterLink, MatProgressBarModule, MatButtonModule, MatIconModule, MatMenuModule, MatBadgeModule, SocialIcon, Snow, Chat],
   template: `
     <a class="skip" href="#contenido" (click)="$event.preventDefault(); main.focus()">Ir al contenido</a>
     @if (busy()) {
       <mat-progress-bar class="progress" mode="indeterminate" aria-label="Cargando" />
     }
-    <header>
+    <header class="bar" [class.scrolled]="scrolled()">
+      <div class="inner">
       <a class="brand" routerLink="/">
         <img src="logo.png"  alt="Logo Universo Coleccionista" title="Logo Universo Coleccionista" />
         <span>{{ name }}</span>
@@ -43,7 +45,9 @@ import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/c
         }
       </mat-menu>
       </span>
+      </div>
     </header>
+    <div class="slot" aria-hidden="true"></div>
     <main #main id="contenido" tabindex="-1">
       <router-outlet />
     </main>
@@ -57,19 +61,42 @@ import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/c
       <small>&#64;universo_coleccionista.shop</small>
     </footer>
     <app-snow />
+    <app-chat />
     <button type="button" class="top" [class.show]="showTop()" [attr.tabindex]="showTop() ? 0 : -1" aria-label="Ir arriba" (click)="toTop()">
       <mat-icon>keyboard_arrow_up</mat-icon>
     </button>
   `,
   styles: `
-    header { width: min(1200px, 100% - 32px); margin-inline: auto; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    /* El header queda fijo: arriba es grande y al bajar se encoge y toma fondo con desenfoque. */
+    :host {
+      --logo-big: clamp(4.5rem, 14vw, 7rem); --logo-small: 3rem; --pad-big: .75rem; --pad-small: .35rem;
+      --header-small: calc(var(--logo-small) + 2 * var(--pad-small));
+      display: flex; flex-direction: column; min-height: 100vh;
+    }
+    .slot { height: calc(var(--logo-big) + 2 * var(--pad-big)); flex: none; }
+    header.bar {
+      position: fixed; inset: 0 0 auto 0; z-index: 8;
+      transition: background-color .3s ease, box-shadow .3s ease, backdrop-filter .3s ease;
+    }
+    header.bar.scrolled {
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+      box-shadow: 0 1px 0 var(--line), 0 10px 24px -14px rgb(0 0 0 / .3);
+    }
+    .inner {
+      width: min(1200px, 100% - 32px); margin-inline: auto; padding-block: var(--pad-big);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      transition: padding .3s cubic-bezier(.4, 0, .2, 1);
+    }
+    .scrolled .inner { padding-block: var(--pad-small); }
     .tools { display: flex; align-items: center; gap: 4px; }
-    .brand { display: inline-flex; align-items: center; gap: 10px; font: 800 clamp(1.5rem, calc(7vw - 1rem), 1rem) var(--font-display); color: var(--brand) }
-    .brand img { object-fit: contain; height: 7rem; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font: 800 1.5rem var(--font-display); color: var(--brand); transition: font-size .3s cubic-bezier(.4, 0, .2, 1); }
+    .brand img { object-fit: contain; height: var(--logo-big); transition: height .3s cubic-bezier(.4, 0, .2, 1); }
+    .scrolled .brand { font-size: 1.2rem; }
+    .scrolled .brand img { height: var(--logo-small); }
     @media (max-width: 400px) {
     .brand span { display: none; }
     }
-    :host { display: flex; flex-direction: column; min-height: 100vh; }
     main { flex: 1; outline: none; }
     footer { background: var(--footer); color: #fff; padding: 32px 16px; text-align: center; }
     footer p { margin: 0 0 12px; font: 700 1.2rem var(--font-display); }
@@ -90,7 +117,7 @@ import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/c
     .top.show { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
     .top:hover { box-shadow: 0 8px 22px rgb(0 0 0 / .36); transform: translateY(-2px); }
     .top:active { transform: scale(.94); }
-    @media (prefers-reduced-motion: reduce) { .top, .top.show { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .top, .top.show, header.bar, .inner, .brand, .brand img { transition: none; } }
     .skip { position: absolute; left: -999px; }
     .skip:focus { left: 16px; top: 8px; z-index: 20; background: var(--surface); padding: 8px 12px; border-radius: 8px; }
   `,
@@ -112,7 +139,10 @@ export class App {
   private readonly catalog = inject(CatalogService);
   constructor() {
     inject(Analytics).start();
-    const onScroll = () => this.showTop.set(window.scrollY > 500);
+    const onScroll = () => {
+      this.showTop.set(window.scrollY > 500);
+      this.scrolled.set(window.scrollY > 24);
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     inject(DestroyRef).onDestroy(() => window.removeEventListener('scroll', onScroll));
     onScroll();
@@ -137,6 +167,7 @@ export class App {
   }
 
   protected readonly showTop = signal(false);
+  protected readonly scrolled = signal(false);
   protected toTop() {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });

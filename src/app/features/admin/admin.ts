@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -19,6 +19,9 @@ import { Heatmap } from './heatmap';
 import { Point, Trend } from './trend';
 import { EditDialog, EditData } from './edit-dialog';
 import { publishDb } from './github';
+import { InstagramDialog, InstagramData, InstagramResult } from './instagram-dialog';
+import { cleanToken, Connection, HANDLE, loadConnection, loadPosted, refreshToken, saveConnection, whoAmI } from './instagram';
+import { SocialIcon } from '../../shared/social-icon';
 import { Ranking } from './ranking';
 import { RoundDialog } from './round-dialog';
 import { ADMIN_PASSWORD } from './password';
@@ -45,7 +48,7 @@ const storage = {
 
 @Component({
   selector: 'app-admin',
-  imports: [CurrencyPipe, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatTabsModule, Bars, Donut, Heatmap, Ranking, Trend],
+  imports: [CurrencyPipe, DatePipe, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatTabsModule, Bars, Donut, Heatmap, Ranking, SocialIcon, Trend],
   templateUrl: './admin.html',
   styleUrl: './admin.scss',
 })
@@ -251,6 +254,76 @@ export default class Admin {
     } finally {
       this.publishing.set(false);
     }
+  }
+
+  // Instagram
+  protected readonly handle = HANDLE;
+  protected readonly insta = signal<Connection | null>(loadConnection());
+  protected readonly showInsta = signal(false);
+  protected readonly instaBusy = signal(false);
+  protected readonly posted = signal(loadPosted());
+  /** Días desde que se guardó el token (dura 60). */
+  protected readonly instaAge = computed(() => {
+    const c = this.insta();
+    return c ? Math.max(0, Math.floor((Date.now() - c.savedAt) / 86_400_000)) : 0;
+  });
+
+  protected postInstagram(row: Row) {
+    this.dialog
+      .open<InstagramDialog, InstagramData, InstagramResult>(InstagramDialog, { data: { row, account: this.insta() }, width: '560px', maxWidth: '95vw' })
+      .afterClosed()
+      .subscribe((result) => {
+        this.posted.set(loadPosted());
+        if (result === 'connect') {
+          this.showInsta.set(true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+  }
+
+  protected async connectInstagram(value: string, accountId = '') {
+    const token = cleanToken(value);
+    if (!token || this.instaBusy()) return;
+    this.instaBusy.set(true);
+    try {
+      const me = await whoAmI(token, undefined, accountId);
+      const connection = { token, id: me.id, username: me.username, savedAt: Date.now() };
+      saveConnection(connection);
+      this.insta.set(connection);
+      this.showInsta.set(false);
+      this.snack.open(
+        me.username && me.username !== HANDLE
+          ? `Conectado como @${me.username} (no es @${HANDLE}). Revisa que sea la cuenta correcta.`
+          : `Instagram conectado como @${me.username || HANDLE}`,
+        'Entendido',
+        { duration: 6000 },
+      );
+    } catch (e) {
+      this.snack.open(e instanceof Error ? e.message : 'No se pudo conectar Instagram.', 'Entendido');
+    } finally {
+      this.instaBusy.set(false);
+    }
+  }
+
+  protected async renewInstagram() {
+    const current = this.insta();
+    if (!current || this.instaBusy()) return;
+    this.instaBusy.set(true);
+    try {
+      const next = { ...current, token: await refreshToken(current.token), savedAt: Date.now() };
+      saveConnection(next);
+      this.insta.set(next);
+      this.snack.open('Token renovado por 60 días más', undefined, { duration: 4000 });
+    } catch (e) {
+      this.snack.open(e instanceof Error ? e.message : 'No se pudo renovar el token.', 'Entendido');
+    } finally {
+      this.instaBusy.set(false);
+    }
+  }
+
+  protected forgetInstagram() {
+    saveConnection(null);
+    this.insta.set(null);
   }
 
   protected readonly price = finalPrice;

@@ -100,9 +100,9 @@ describe('catálogo', () => {
     expect(countBy(list, 'stores')[0].count).toBe(2);
   });
 
-  it('limita a 10 imágenes', () => {
-    const images = Array.from({ length: 12 }, (_, i) => `${i}.jpg`);
-    expect(item({ images }).images).toHaveLength(10);
+  it('limita a 15 imágenes', () => {
+    const images = Array.from({ length: 20 }, (_, i) => `${i}.jpg`);
+    expect(item({ images }).images).toHaveLength(15);
   });
 
   it('pone una imagen de respaldo si no hay ninguna', () => {

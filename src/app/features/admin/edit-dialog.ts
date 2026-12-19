@@ -1,3 +1,4 @@
+import { MAX_IMAGES } from '../../core/product';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -45,7 +46,7 @@ export interface EditData {
           <datalist id="colecciones">@for (c of data.collections; track c) { <option [value]="c"></option> }</datalist>
         </mat-form-field>
         <mat-form-field class="wide">
-          <mat-label>Fotos (una URL por línea, máximo 10)</mat-label>
+          <mat-label>Fotos (una URL por línea, máximo 15)</mat-label>
           <textarea matInput name="images" rows="4" [(ngModel)]="images"></textarea>
         </mat-form-field>
         <mat-form-field class="wide">
@@ -82,7 +83,7 @@ export class EditDialog {
       name: m.name.trim(),
       category: m.category.trim(),
       collection: m.collection?.trim() || null,
-      images: this.images.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 10),
+      images: this.images.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, MAX_IMAGES),
       sourceUrl: m.sourceUrl?.trim() || undefined,
       sale: m.sale ? Math.min(Math.max(m.sale, 0), 90) : undefined,
       discount: undefined,

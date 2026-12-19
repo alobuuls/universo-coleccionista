@@ -4,8 +4,18 @@ export type Row = Product & { date?: string; person?: string; soldAt?: string };
 
 export const realPhotos = (row: Row) => (row.images ?? []).filter((src) => src && !/\.svg($|\?)/i.test(src));
 
+/** Precio como número aunque venga como texto ("24900", "$24.900", "24,900"); 0 si no se entiende. */
+export function priceOf(row: Row): number {
+  const raw: unknown = row.price;
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+  if (typeof raw !== 'string') return 0;
+  const text = raw.replace(/[^\d.,-]/g, '');
+  const n = /^-?\d{1,3}([.,]\d{3})+$/.test(text) ? Number(text.replace(/[.,]/g, '')) : Number(text.replace(',', '.'));
+  return Number.isFinite(n) ? n : 0;
+}
+
 export const finalPrice = (row: Row) =>
-  Math.round(row.price * (1 - Math.min(Math.max(row.sale ?? row.discount ?? 0, 0), 90) / 100));
+  Math.round(priceOf(row) * (1 - Math.min(Math.max(Number(row.sale ?? row.discount ?? 0) || 0, 0), 90) / 100));
 
 export function nextId(rows: Row[]) {
   const max = rows.reduce((n, r) => Math.max(n, Number(/^seed-(\d+)$/.exec(r.id)?.[1] ?? 0)), 0);
@@ -37,7 +47,7 @@ export function roundPrice(price: number) {
 
 /** Productos cuyo precio cambiaría al terminar en 900. */
 export const planRounding = (rows: Row[]) =>
-  rows.map((row) => ({ row, from: row.price, to: roundPrice(row.price) })).filter((c) => c.from !== c.to);
+  rows.map((row) => ({ row, from: priceOf(row), to: roundPrice(priceOf(row)) })).filter((c) => c.from !== c.to);
 
 export interface SalesDay { date: string; count: number; value: number }
 
@@ -88,6 +98,8 @@ export function stats(rows: Row[], month = today().slice(0, 7)) {
     available: available.length,
     sold: sold.length,
     availableValue: sum(available),
+    /** Disponibles sin un precio válido: no suman al valor. */
+    unpriced: available.filter((r) => priceOf(r) <= 0).length,
     soldValue: sum(sold),
     soldThisMonth: sold.filter((r) => r.soldAt?.startsWith(month)).length,
     withoutPhoto: rows.filter((r) => !realPhotos(r).length).length,

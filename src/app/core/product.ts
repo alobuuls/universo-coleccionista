@@ -10,7 +10,7 @@ export interface Product {
   category: string;
   collection: string | null;
   weight: number | string | null;
-  /** Entre 1 y 10 URLs (locales o externas). */
+  /** Entre 1 y 15 URLs (locales o externas). */
   images: string[];
   /** La foto es de un producto parecido, no exactamente este. */
   referenceImage?: boolean;
@@ -42,5 +42,5 @@ export interface CatalogItem extends Product {
   sourceSimilar: boolean;
 }
 
-export const MAX_IMAGES = 10;
+export const MAX_IMAGES = 15;
 export const PLACEHOLDER = 'img/sin-foto.svg';

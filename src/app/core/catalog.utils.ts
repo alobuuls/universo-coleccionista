@@ -27,7 +27,7 @@ export const brandOf = (store: string) =>
  * Nombre que ve el comprador: sin lo que va entre paréntesis (personaje, modelo, color);
  * en /admin se sigue viendo completo. La misma regla está en scripts/vistas-previas.mjs.
  */
-const publicName = (name: string) => name.replace(/\s*\([^()]*\)?/g, '').replace(/\s+/g, ' ').trim();
+export const publicName = (name: string) => name.replace(/\s*\([^()]*\)?/g, '').replace(/\s+/g, ' ').trim();
 
 /** Sorteo fijo (1 de cada 4) según el id: la etiqueta no cambia al recargar ni entre el home y el detalle. */
 const drawn = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 4 === 0;
@@ -44,7 +44,7 @@ const randomRank = (id: string, seed: number) => {
 
 /**
  * Convierte los registros del db.json en productos de catálogo. Los registros con el mismo
- * nombre y precio son unidades de un solo producto. Máximo 10 imágenes.
+ * nombre y precio son unidades de un solo producto. Máximo 15 imágenes (MAX_IMAGES).
  * Los campos internos (persona, fecha) no pasan a la vista.
  */
 export function toCatalog(records: (Product & { date?: string })[]): CatalogItem[] {

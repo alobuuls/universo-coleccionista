@@ -15,7 +15,7 @@ npm run build    # versión de producción en dist/vitrina/browser
 
 ## Cambiar productos e imágenes
 
-Todo sale de `public/data/db.json`. Cada producto lleva de 1 a 10 imágenes:
+Todo sale de `public/data/db.json`. Cada producto lleva de 1 a 15 imágenes:
 
 ```json
 "images": [

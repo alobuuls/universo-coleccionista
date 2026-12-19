@@ -75,4 +75,18 @@ describe('panel', () => {
     expect(cumulative(days).map((d) => d.count)).toEqual([0, 1, 2]);
     expect(soldBy(rows, 'category', '—').map((c) => [c.name, c.count])).toEqual([['A', 2], ['B', 1]]);
   });
+
+  it('el valor disponible suma todos los no vendidos aunque el precio venga como texto', () => {
+    const rows = [
+      row({ id: '1', price: 10000 }),
+      row({ id: '2', price: '24.900' as unknown as number }),
+      row({ id: '3', price: '$ 5,000' as unknown as number, sale: 20 }),
+      row({ id: '4', price: 99999, sold: true }),
+      row({ id: '5', price: 'sin precio' as unknown as number }),
+    ];
+    const s = stats(rows);
+    expect(s.availableValue).toBe(10000 + 24900 + 4000);
+    expect(s.unpriced).toBe(1);
+    expect(s.soldValue).toBe(99999);
+  });
 });
