@@ -134,6 +134,7 @@ export function filterProducts(products: CatalogItem[], f: Filters, seed = SESSI
   const result = products.filter((p) => {
     const text = normalize(`${p.name} ${p.collection ?? ''} ${p.category}`);
     return (
+      !p.sold && // los agotados no se muestran
       (!f.collection || p.collection === f.collection) &&
       (!f.categories.length || f.categories.includes(p.category)) &&
       (!f.onSale || p.discount > 0) &&
@@ -157,8 +158,7 @@ export function filterProducts(products: CatalogItem[], f: Filters, seed = SESSI
       return result.sort((a, b) => randomRank(a.id, seed) - randomRank(b.id, seed));
   }
   })();
-  // Los agotados siempre al final, conservando el orden elegido.
-  return [...sorted.filter((p) => !p.sold), ...sorted.filter((p) => p.sold)];
+  return sorted;
 }
 
 /** Cuando no hay resultados: lo que más se parece a lo que se buscaba. */
@@ -190,5 +190,6 @@ export function countBy(products: CatalogItem[], key: 'collection' | 'category' 
       counts.set(name, entry);
     }
   }
-  return [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'es'));
+  // Lo que no tiene unidades disponibles no se lista.
+  return [...counts.values()].filter((c) => c.count > 0).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'es'));
 }

@@ -138,7 +138,7 @@ describe('catálogo', () => {
     expect(item({ id: 'seed-193', sourceUrl: 'https://a.co/p' }).sourceUrl).toBe('https://a.co/p');
   });
 
-  it('los agotados van de últimos con cualquier orden', () => {
+  it('los agotados no se muestran con ningún orden', () => {
     const items = toCatalog([
       product({ id: 'a', name: 'A', price: 1000, sold: true }),
       product({ id: 'b', name: 'B', price: 5000 }),
@@ -147,9 +147,8 @@ describe('catálogo', () => {
     const base = { q: '', collection: null, categories: [], stores: [], onSale: false } as never;
     for (const sort of ['precio-asc', 'precio-desc', 'nombre', 'recientes', 'aleatorio']) {
       const r = filterProducts(items, { ...(base as object), sort } as never);
-      expect(r.at(-1)?.id, sort).toBe('a');
+      expect(r.map((p) => p.id), sort).not.toContain('a');
+      expect(r.length, sort).toBe(2);
     }
-    const asc = filterProducts(items, { ...(base as object), sort: 'precio-asc' } as never);
-    expect(asc.map((p) => p.id)).toEqual(['c', 'b', 'a']);
   });
 });

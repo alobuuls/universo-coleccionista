@@ -121,7 +121,7 @@ export class Catalog {
   /** Unidades con descuento: el número que se ve sobre "Descuentos". */
   /** Cartel de ofertas: solo en diciembre y solo si de verdad hay productos con descuento. */
   protected readonly promo = computed(() => new Date().getMonth() === 11 && this.saleCount() > 0);
-  protected readonly maxSale = computed(() => Math.max(0, ...this.catalog.products().map((p) => p.discount)));
+  protected readonly maxSale = computed(() => Math.max(0, ...this.catalog.products().filter((p) => !p.sold).map((p) => p.discount)));
 
   protected readonly saleCount = computed(() => this.catalog.products().reduce((n, p) => n + (p.discount > 0 ? p.stock : 0), 0));
 

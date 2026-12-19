@@ -46,7 +46,7 @@ import { ProductCard } from '../../shared/product-card';
 export default class Favorites {
   protected readonly catalog = inject(CatalogService);
   private readonly likes = inject(LikesService);
-  protected readonly products = computed(() => this.likes.pick(this.catalog.products()));
+  protected readonly products = computed(() => this.likes.pick(this.catalog.products()).filter((p) => !p.sold));
 
   constructor() {
     inject(Seo).set({

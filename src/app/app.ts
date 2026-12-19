@@ -177,7 +177,7 @@ export class App {
   }
 
   private readonly likes = inject(LikesService);
-  protected readonly liked = computed(() => this.likes.pick(this.catalog.products()).length);
+  protected readonly liked = computed(() => this.likes.pick(this.catalog.products()).filter((p) => !p.sold).length);
 
   protected readonly busy = computed(
     () => this.catalog.loading() || !!this.router.currentNavigation(),

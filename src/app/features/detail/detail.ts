@@ -37,7 +37,7 @@ export class Detail {
   protected readonly related = computed(() => {
     const current = this.product();
     if (!current) return [];
-    const others = this.catalog.products().filter((p) => p.id !== current.id);
+    const others = this.catalog.products().filter((p) => p.id !== current.id && !p.sold);
     const same = others.filter((p) => current.collection && p.collection === current.collection);
     const similar = others.filter((p) => p.category === current.category && !same.includes(p));
     return [...same, ...similar].slice(0, 4);
