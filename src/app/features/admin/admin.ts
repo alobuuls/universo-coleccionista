@@ -237,7 +237,7 @@ export default class Admin {
     this.publishing.set(true);
     const file = toFile(this.rows());
     try {
-      const { sourceError } = await publishDb(this.token(), file);
+      const { sourceError, sourceBranch } = await publishDb(this.token(), file);
       // GitHub Pages tarda 1-2 minutos en mostrarlo: mientras tanto el panel recuerda lo publicado.
       storage.set('localStorage', PUBLISHED, JSON.stringify({ at: Date.now(), file }));
       storage.set('localStorage', DRAFT, null);
@@ -245,8 +245,8 @@ export default class Admin {
       this.stale.set(false);
       this.snack.open(
         sourceError
-          ? `Publicado en la tienda. No se guardó en el código fuente: ${sourceError}`
-          : 'Publicado. En 1 o 2 minutos todos verán los cambios.',
+          ? `Publicado en la tienda, pero NO se actualizó el db.json de la rama principal: ${sourceError}`
+          : `Publicado en la tienda y también en el db.json de la rama ${sourceBranch}. En 1 o 2 minutos todos verán los cambios. Recuerda hacer git pull en tu computador.`,
         'Entendido',
       );
     } catch (e) {

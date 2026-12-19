@@ -142,6 +142,7 @@ export function filterProducts(products: CatalogItem[], f: Filters, seed = SESSI
     );
   });
 
+  const sorted = ((): CatalogItem[] => {
   switch (f.sort) {
     case 'precio-asc':
       return result.sort((a, b) => a.finalPrice - b.finalPrice);
@@ -155,6 +156,9 @@ export function filterProducts(products: CatalogItem[], f: Filters, seed = SESSI
       // Aleatorio por defecto; los destacados no se adelantan.
       return result.sort((a, b) => randomRank(a.id, seed) - randomRank(b.id, seed));
   }
+  })();
+  // Los agotados siempre al final, conservando el orden elegido.
+  return [...sorted.filter((p) => !p.sold), ...sorted.filter((p) => p.sold)];
 }
 
 /** Cuando no hay resultados: lo que más se parece a lo que se buscaba. */

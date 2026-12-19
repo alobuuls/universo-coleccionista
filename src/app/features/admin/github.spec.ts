@@ -17,7 +17,7 @@ describe('github', () => {
       return json(200);
     }) as unknown as typeof fetch;
     const r = await publishDb('tok', '[]', fetcher);
-    expect(r).toEqual({ pages: true, sourceError: null });
+    expect(r).toEqual({ pages: true, sourceError: null, sourceBranch: 'main' });
     const puts = calls.filter((c) => c.method === 'PUT');
     expect(puts.map((c) => [c.body.branch, c.url.split('/contents/')[1]])).toEqual([['gh-pages', 'data/db.json'], ['main', 'public/data/db.json']]);
     expect(puts[0].body.sha).toBe('abc');

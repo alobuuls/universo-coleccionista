@@ -26,7 +26,7 @@ export function toBase64(text: string) {
 
 export function explain(status: number) {
   if (status === 401) return 'El token no es válido o venció. Crea uno nuevo y vuelve a conectarlo.';
-  if (status === 403 || status === 404) return 'El token no tiene permiso para escribir en este repositorio (necesita "Contents: Read and write").';
+  if (status === 403 || status === 404) return 'El token no tiene permiso para escribir en este repositorio (necesita "Contents: Read and write"), o la rama está protegida y no deja guardar directo.';
   if (status === 409 || status === 422) return 'GitHub rechazó el cambio porque el archivo cambió a la vez. Vuelve a intentarlo.';
   return `GitHub respondió con error ${status}.`;
 }
@@ -54,6 +54,8 @@ export interface PublishResult {
   pages: true;
   /** Texto de error si no se pudo guardar también en el código fuente (rama principal). */
   sourceError: string | null;
+  /** Rama principal donde se guardó (por ejemplo "main"), si se pudo. */
+  sourceBranch: string | null;
 }
 
 /**
@@ -68,8 +70,8 @@ export async function publishDb(token: string, file: string, fetcher: Fetcher = 
     if (!repo.ok) throw new GithubError(repo.status, explain(repo.status));
     const { default_branch } = (await repo.json()) as { default_branch: string };
     await putFile(token, default_branch, 'public/data/db.json', file, message, fetcher);
-    return { pages: true, sourceError: null };
+    return { pages: true, sourceError: null, sourceBranch: default_branch };
   } catch (e) {
-    return { pages: true, sourceError: e instanceof Error ? e.message : 'No se pudo guardar en la rama principal.' };
+    return { pages: true, sourceError: e instanceof Error ? e.message : 'No se pudo guardar en la rama principal.', sourceBranch: null };
   }
 }
