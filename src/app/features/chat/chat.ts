@@ -5,7 +5,7 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { CatalogService } from '../../core/catalog.service';
 import { publicName } from '../../core/catalog.utils';
-import { STORE_NAME, whatsappUrl } from '../../core/contact';
+import { botUrl, STORE_NAME, WHATSAPP, WHATSAPP_BOT, whatsappUrl } from '../../core/contact';
 import { CatalogItem } from '../../core/product';
 import { SocialIcon } from '../../shared/social-icon';
 import { answer, askAbout, ChatConfig, money, Reply, START_CHIPS, stockText } from './chat-bot';
@@ -26,10 +26,21 @@ interface Message extends Reply {
           <header>
             <div>
               <strong>Asistente de {{ store }}</strong>
-              <small>Respuestas automáticas · si quieres, una persona te atiende por WhatsApp</small>
+              <small>Respuestas automáticas · también por WhatsApp</small>
             </div>
             <button type="button" class="x" aria-label="Cerrar el asistente" (click)="close()"><mat-icon>close</mat-icon></button>
           </header>
+
+          <nav class="contacts" aria-label="WhatsApp de la tienda">
+            <a [href]="botHref" target="_blank" rel="noopener">
+              <app-social-icon name="whatsapp" />
+              <span><b>Dudas</b> · pregunta por WhatsApp<small>{{ botLabel }}</small></span>
+            </a>
+            <a [href]="ordersHref" target="_blank" rel="noopener">
+              <app-social-icon name="whatsapp" />
+              <span><b>Pedidos y compras</b><small>{{ ordersLabel }}</small></span>
+            </a>
+          </nav>
 
           <div class="log" #log role="log" aria-live="polite">
             @for (m of messages(); track $index) {
@@ -118,6 +129,10 @@ interface Message extends Reply {
     .log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; }
     .row { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
     .row.me { align-items: flex-end; }
+    .contacts { display: grid; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--surface); }
+    .contacts a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); text-decoration: none; font-size: .85rem; line-height: 1.25; }
+    .contacts a:hover { border-color: var(--brand); }
+    .contacts small { display: block; color: var(--muted); font-size: .76rem; }
     .bubble { max-width: 88%; padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: var(--brand-soft); white-space: pre-line; line-height: 1.45; font-size: .93rem; }
     .me .bubble { border-radius: 16px 16px 4px 16px; background: var(--brand); color: var(--on-brand); }
     .dots { display: inline-flex; gap: 4px; padding: 14px; }
@@ -173,7 +188,11 @@ export class Chat {
 
   protected name = (p: CatalogItem) => publicName(p.name);
   protected stock = stockText;
-  protected ask = (p: CatalogItem) => whatsappUrl(askAbout(p, new URL(`producto/${encodeURIComponent(p.id)}`, document.baseURI).href));
+  protected readonly botHref = botUrl('Hola, tengo una duda.');
+  protected readonly botLabel = WHATSAPP_BOT.label;
+  protected readonly ordersHref = whatsappUrl('Hola, quiero hacer un pedido.');
+  protected readonly ordersLabel = WHATSAPP.label;
+  protected ask = (p: CatalogItem) => botUrl(askAbout(p, new URL(`producto/${encodeURIComponent(p.id)}`, document.baseURI).href));
   protected wa = (text: string) => whatsappUrl(text);
 
   protected toggle() {

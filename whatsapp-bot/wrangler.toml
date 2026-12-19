@@ -17,8 +17,9 @@ id = "aba061bb3d1a474fa491d93d8e4abeb8"
 SITE_URL = "https://alobuuls.github.io/universo-coleccionista/"
 # ID del número de teléfono (WhatsApp > Configuración de la API). No es secreto.
 PHONE_NUMBER_ID = "1566883599843984"
-# Tu WhatsApp personal, para que el bot te avise de pedidos (con 57 y sin +).
-OWNER_NUMBER = "573011441633"
+# Tu WhatsApp personal: recibe los avisos de pedidos y es al que se manda a los clientes que piden una persona (con 57 y sin +).
+# Debe ser distinto del número del bot.
+OWNER_NUMBER = "573018999779"
 # Varios modelos separados por coma: si el primero falla, usa el siguiente.
 # (llama-3.1-8b-instruct fue retirado por Cloudflare el 30/05/2026)
 AI_MODEL = "@cf/google/gemma-4-26b-a4b-it, @cf/meta/llama-3.3-70b-instruct-fp8-fast"

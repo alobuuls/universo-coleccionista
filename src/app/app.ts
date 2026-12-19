@@ -12,7 +12,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { Chat } from './features/chat/chat';
 import { Snow } from './shared/snow';
 import { SocialIcon } from './shared/social-icon';
-import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/contact';
+import { botUrl, FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, WHATSAPP_BOT, whatsappUrl } from './core/contact';
 
 @Component({
   selector: 'app-root',
@@ -54,7 +54,8 @@ import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/c
     <footer>
       <p>{{ name }}</p>
       <ul>
-        <li><a [href]="whatsapp" target="_blank" rel="noopener"><app-social-icon name="whatsapp" /> WhatsApp {{ phone }}</a></li>
+        <li><a [href]="whatsappBot" target="_blank" rel="noopener"><app-social-icon name="whatsapp" /> Dudas · {{ phoneBot }}</a></li>
+        <li><a [href]="whatsapp" target="_blank" rel="noopener"><app-social-icon name="whatsapp" /> Pedidos y compras · {{ phone }}</a></li>
         <li><a [href]="facebook" target="_blank" rel="noopener"><app-social-icon name="facebook" /> Facebook</a></li>
         <li><a [href]="instagram" target="_blank" rel="noopener"><app-social-icon name="instagram" /> Instagram</a></li>
       </ul>
@@ -132,7 +133,9 @@ export class App {
   ] as const;
   protected readonly icon = computed(() => this.options.find((o) => o.value === this.theme.theme())!.icon);
   protected readonly phone = WHATSAPP.label;
-  protected readonly whatsapp = whatsappUrl('Hola, quiero más información.');
+  protected readonly whatsapp = whatsappUrl('Hola, quiero hacer un pedido.');
+  protected readonly phoneBot = WHATSAPP_BOT.label;
+  protected readonly whatsappBot = botUrl('Hola, tengo una duda.');
   protected readonly facebook = FACEBOOK;
   protected readonly instagram = INSTAGRAM;
   private readonly router = inject(Router);

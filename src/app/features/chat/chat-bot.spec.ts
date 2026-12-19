@@ -1,6 +1,6 @@
 import { toCatalog } from '../../core/catalog.utils';
 import { Product } from '../../core/product';
-import { FACEBOOK, INSTAGRAM, WHATSAPP } from '../../core/contact';
+import { FACEBOOK, INSTAGRAM, WHATSAPP, WHATSAPP_BOT } from '../../core/contact';
 import { answer, parseBudget, searchProducts } from './chat-bot';
 
 const p = (id: string, name: string, extra: Partial<Product> = {}): Product => ({
@@ -72,7 +72,7 @@ describe('asistente', () => {
   it('redes sociales y WhatsApp: da los enlaces de contact.ts', () => {
     for (const q of ['tienen instagram?', 'cuál es su facebook', 'sus redes sociales', 'dame el número de whatsapp']) {
       const urls = answer(q, items).links?.map((l) => l.url);
-      expect(urls, q).toEqual([`https://wa.me/${WHATSAPP.number}`, INSTAGRAM, FACEBOOK]);
+      expect(urls, q).toEqual([`https://wa.me/${WHATSAPP_BOT.number}`, `https://wa.me/${WHATSAPP.number}`, INSTAGRAM, FACEBOOK]);
     }
     expect(answer('hablar por whatsapp', items).links).toBeUndefined();
     expect(answer('hablar por whatsapp', items).whatsapp).toBeTruthy();

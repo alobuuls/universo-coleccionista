@@ -15,7 +15,7 @@ const config = JSON.parse(readFileSync(new URL('../../public/data/chatbot.json',
 function setup(aiText = 'respuesta IA', hour = 12) {
   const store = new Map(), sent = [], aiCalls = [];
   const io = {
-    siteUrl: 'https://x.test/', owner: '573000000000',
+    siteUrl: 'https://x.test/', owner: '573000000000', humanUrl: 'https://wa.me/573000000000',
     kv: { get: async (k) => (store.has(k) ? JSON.parse(store.get(k)) : null), put: async (k, v) => void store.set(k, v) },
     now: () => new Date(Date.UTC(2026, 11, 19, hour + 5, 0, 0)),
     catalog: async () => buildCatalog(records), config: async () => config,
@@ -103,9 +103,10 @@ test('pedido fuera de horario se marca', async () => {
   assert.equal(inDeliveryHours(new Date('2026-12-20T03:30:00Z')), false);
 });
 
-test('pide asesor: avisa al dueño', async () => {
+test('pide asesor: avisa al dueño y le da su número al cliente', async () => {
   const { io, sent } = setup();
   await handle(io, '573111', 'quiero hablar con un asesor');
+  assert.ok(sent.some((s) => s.to === '573111' && /wa\.me\/573000000000/.test(s.text)));
   assert.ok(sent.some((s) => s.to === '573000000000'));
 });
 

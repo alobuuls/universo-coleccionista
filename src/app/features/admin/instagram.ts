@@ -1,5 +1,5 @@
 import { publicName } from '../../core/catalog.utils';
-import { WHATSAPP } from '../../core/contact';
+import { WHATSAPP_BOT } from '../../core/contact';
 import { finalPrice, Row } from './admin.utils';
 
 /** Publicar en Instagram desde el panel: API de Instagram con inicio de sesión de Instagram (graph.instagram.com). */
@@ -259,7 +259,7 @@ export function captionFor(row: Row, now = new Date()) {
     december
       ? '🎅 ¡Aprovecha nuestras promociones especiales de diciembre! Es el momento perfecto para darte un gusto o sorprender a alguien especial. 🎁'
       : '🎁 ¡Es el momento perfecto para darte un gusto o sorprender a alguien especial!',
-    `🛒 ¡COMPRA AQUÍ! 🔗 ${SITE_URL}producto/${encodeURIComponent(row.id)}\n💬 ¿Quieres más información de este producto? Escríbenos por WhatsApp: ${WHATSAPP.label} 🔗 https://wa.me/${WHATSAPP.number}`,
+    `🛒 ¡COMPRA AQUÍ! 🔗 ${SITE_URL}producto/${encodeURIComponent(row.id)}\n💬 ¿Quieres más información de este producto? Escríbenos por WhatsApp: ${WHATSAPP_BOT.label} 🔗 https://wa.me/${WHATSAPP_BOT.number}`,
     `🌟 ¡VISITA NUESTRA TIENDA! Descubre muchos más coleccionables y sorpresas: 🔗 ${SITE_URL}`,
     december ? '🎄 ¡Colecciona tus favoritos y aprovecha las ofertas de diciembre! ✨' : '✨ ¡Colecciona tus favoritos! ✨',
     (december ? [...TAGS, ...TAGS_DECEMBER] : TAGS).join(' '),

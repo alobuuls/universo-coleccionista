@@ -1,4 +1,4 @@
-import { WHATSAPP } from '../../core/contact';
+import { WHATSAPP_BOT as WHATSAPP } from '../../core/contact';
 import { Row } from './admin.utils';
 import { captionFor, cleanToken, hookFor, explain, InstagramError, isFacebookToken, notJpeg, publishPhotos, refreshToken, whoAmI } from './instagram';
 

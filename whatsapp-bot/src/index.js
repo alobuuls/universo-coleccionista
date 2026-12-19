@@ -26,6 +26,7 @@ function makeIo(env) {
   return {
     siteUrl: site,
     owner: env.OWNER_NUMBER,
+    humanUrl: env.OWNER_NUMBER ? `https://wa.me/${env.OWNER_NUMBER}` : '',
     kv: env.BOT,
     now: () => new Date(),
     // El catálogo se refresca cada 5 minutos: lo que publiques en la tienda llega solo al bot.
