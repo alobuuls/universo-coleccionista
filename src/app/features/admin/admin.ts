@@ -11,7 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Analytics } from '../../core/analytics';
-import { normalize } from '../../core/catalog.utils';
+import { searchRows } from './buscar';
 import { cumulative, finalPrice, lastDays, nextId, planRounding, realPhotos, Row, salesByDay, salesByWeek, salesMap, salesSummary, Share, soldBy, stats, today, toFile } from './admin.utils';
 import { Bars } from './bars';
 import { Donut, Slice } from './donut';
@@ -72,13 +72,12 @@ export default class Admin {
   protected readonly filter = signal<'todos' | 'disponibles' | 'vendidos' | 'sinfoto'>('todos');
   protected readonly limit = signal(30);
   protected readonly filtered = computed(() => {
-    const q = normalize(this.query());
     const f = this.filter();
-    return this.rows().filter(
-      (r) =>
-        (f === 'todos' || (f === 'vendidos' ? r.sold : f === 'disponibles' ? !r.sold : !realPhotos(r).length)) &&
-        normalize(`${r.id} ${r.name} ${r.collection ?? ''} ${r.category}`).includes(q),
+    const byState = this.rows().filter(
+      (r) => f === 'todos' || (f === 'vendidos' ? r.sold : f === 'disponibles' ? !r.sold : !realPhotos(r).length),
     );
+    // Búsqueda por parecido: tildes, errores de ortografía y de tipeo, cualquier orden de palabras.
+    return searchRows(byState, this.query());
   });
   protected readonly counts = computed(() => {
     const rows = this.rows();
