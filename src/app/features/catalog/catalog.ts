@@ -106,7 +106,8 @@ export class Catalog {
       queryParams: {
         [param]: value.length ? value : null,
         // "Descuentos" y las colecciones se excluyen: al marcar una se desmarca la otra.
-        ...(param === 'coleccion' && value.length ? { descuentos: null } : {}),
+        // Elegir una colección limpia la categoría y la tienda (y los descuentos).
+        ...(param === 'coleccion' && value.length ? { descuentos: null, categoria: null, tienda: null } : {}),
         ...(param === 'descuentos' && value.length ? { coleccion: null } : {}),
         // Cambiar la categoría o la tienda vuelve a "Todo" en la repisa de colecciones.
         ...(param === 'categoria' || param === 'tienda' ? { coleccion: null, descuentos: null } : {}),
