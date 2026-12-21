@@ -1,4 +1,5 @@
 import { CatalogItem, MAX_IMAGES, PLACEHOLDER, Product } from './product';
+import { fold, normalize, queryTokens, textScore, wordScore, wordsOf } from './fuzzy';
 import { BY_IMAGE, BY_ID } from './source-links';
 
 export type Sort = 'aleatorio' | 'recientes' | 'precio-asc' | 'precio-desc' | 'nombre';
@@ -13,9 +14,7 @@ export interface Filters {
   onSale?: boolean;
 }
 
-/** Minúsculas y sin tildes, para que "iman" encuentre "Imán". */
-export const normalize = (text: string) =>
-  text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+export { normalize };
 
 const BRANDS = ['Miniso', 'Pepe Ganga', 'Ikea'];
 
@@ -130,20 +129,23 @@ function groupUnits(items: CatalogItem[]): CatalogItem[] {
 }
 
 export function filterProducts(products: CatalogItem[], f: Filters, seed = SESSION_SEED): CatalogItem[] {
-  const words = normalize(f.q).split(/\s+/).filter(Boolean);
+  const tokens = queryTokens(f.q);
+  const score = new Map<string, number>();
   const result = products.filter((p) => {
-    const text = normalize(`${p.name} ${p.collection ?? ''} ${p.category}`);
-    return (
-      !p.sold && // los agotados no se muestran
-      (!f.collection || p.collection === f.collection) &&
-      (!f.categories.length || f.categories.includes(p.category)) &&
-      (!f.onSale || p.discount > 0) &&
-      (!f.stores.length || p.stores.some((store) => f.stores.includes(store))) &&
-      words.every((w) => text.includes(w))
-    );
+    if (
+      p.sold || // los agotados no se muestran
+      (f.collection && p.collection !== f.collection) ||
+      (f.categories.length && !f.categories.includes(p.category)) ||
+      (f.onSale && p.discount <= 0) ||
+      (f.stores.length && !p.stores.some((store) => f.stores.includes(store)))
+    ) return false;
+    if (!tokens.length) return true;
+    // Búsqueda tolerante: todas las palabras deben parecerse (tildes, faltas, orden...).
+    const s = textScore(tokens, p.name, `${p.collection ?? ''} ${p.category}`);
+    score.set(p.id, s);
+    return s > 0;
   });
 
-  const sorted = ((): CatalogItem[] => {
   switch (f.sort) {
     case 'precio-asc':
       return result.sort((a, b) => a.finalPrice - b.finalPrice);
@@ -154,21 +156,21 @@ export function filterProducts(products: CatalogItem[], f: Filters, seed = SESSI
     case 'recientes':
       return result;
     default:
-      // Aleatorio por defecto; los destacados no se adelantan.
-      return result.sort((a, b) => randomRank(a.id, seed) - randomRank(b.id, seed));
+      // Con texto de búsqueda, lo que más se parece va primero; sin texto, aleatorio y sin adelantar destacados.
+      return result.sort(
+        (a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0) || randomRank(a.id, seed) - randomRank(b.id, seed),
+      );
   }
-  })();
-  return sorted;
 }
 
 /** Cuando no hay resultados: lo que más se parece a lo que se buscaba. */
 export function suggest(products: CatalogItem[], f: Filters, limit = 8): CatalogItem[] {
-  // Los primeros 4 caracteres toleran plurales y errores al final ("llaverso").
-  const words = normalize(f.q).split(/\s+/).filter((w) => w.length >= 3).map((w) => w.slice(0, 4));
+  // Parecido por palabra (con faltas y plurales); si nada coincide del todo, aun así se acerca lo que más se parece.
+  const tokens = queryTokens(f.q);
   const score = (p: CatalogItem) => {
-    const text = normalize(`${p.name} ${p.collection ?? ''} ${p.category}`);
+    const words = wordsOf(`${p.name} ${p.collection ?? ''} ${p.category}`).map(fold);
     return (
-      words.filter((w) => text.includes(w)).length * 3 +
+      tokens.reduce((t, token) => t + (Math.max(0, ...words.map((w) => wordScore(token, w))) ? 3 : 0), 0) +
       (f.collection && p.collection === f.collection ? 3 : 0) +
       (f.categories.includes(p.category) ? 2 : 0) +
       (p.stores.some((store) => f.stores.includes(store)) ? 1 : 0) +

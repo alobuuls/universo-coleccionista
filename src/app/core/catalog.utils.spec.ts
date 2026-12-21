@@ -151,4 +151,45 @@ describe('catálogo', () => {
       expect(r.length, sort).toBe(2);
     }
   });
+
+  describe('búsqueda tolerante', () => {
+    const items = toCatalog([
+      product({ id: 'l1', name: 'Llavero escudo Gryffindor', price: 19900, collection: 'Harry Potter', category: 'Llavero' }),
+      product({ id: 'p1', name: 'Peluche Stitch', price: 40000, collection: 'Lilo & Stitch', category: 'Peluche' }),
+      product({ id: 'c1', name: 'Caja sorpresa Naruto', price: 25000, collection: 'Naruto', category: 'Cajas sorpresa' }),
+    ]);
+    const find = (q: string) =>
+      filterProducts(items, { q, collection: '', categories: [], stores: [], sort: 'aleatorio' }).map((p) => p.id);
+
+    it('acepta j por h, y por ll, v por b y letras repetidas', () => {
+      expect(find('jarry')).toEqual(['l1']);
+      expect(find('yavero')).toEqual(['l1']);
+      expect(find('llabero')).toEqual(['l1']);
+      expect(find('hary poter')).toEqual(['l1']);
+    });
+
+    it('acepta varias palabras en cualquier orden', () => {
+      expect(find('llavero harry')).toEqual(['l1']);
+      expect(find('harry llavero')).toEqual(['l1']);
+      expect(find('yavero jarry')).toEqual(['l1']);
+      expect(find('naruto caja')).toEqual(['c1']);
+    });
+
+    it('acepta faltas de tipeo y no mezcla palabras distintas', () => {
+      expect(find('pelushe')).toEqual(['p1']);
+      expect(find('sorpreza')).toEqual(['c1']);
+      expect(find('llavero naruto')).toEqual([]);
+      expect(find('mesa')).toEqual([]);
+    });
+
+    it('con búsqueda, lo que más se parece va primero', () => {
+      const more = toCatalog([
+        product({ id: 'x', name: 'Caja con llavero', price: 1000, category: 'Cajas sorpresa' }),
+        product({ id: 'y', name: 'Llavero', price: 1000, category: 'Llavero' }),
+      ]);
+      const r = filterProducts(more, { q: 'llavero', collection: '', categories: [], stores: [], sort: 'aleatorio' });
+      expect(r.map((p) => p.id).sort()).toEqual(['x', 'y']);
+      expect(r[0].id).toBe('y');
+    });
+  });
 });
