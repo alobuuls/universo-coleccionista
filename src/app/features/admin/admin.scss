@@ -87,6 +87,12 @@
 .cards div { background: var(--surface); border-radius: 16px; padding: 16px; }
 .cards dt { color: var(--muted); font-size: .85rem; }
 .cards dd { margin: 4px 0 0; font: 800 1.5rem var(--font-display); }
+.day-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.day-name { margin: 8px 0; font-weight: 700; }
+.day-name::first-letter { text-transform: uppercase; }
+.day-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.day-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.day-list .n small { display: block; color: var(--muted); font-size: .8rem; }
 .sales-title { margin: 28px 0 12px; font: 700 1.3rem var(--font-display); }
 .sales-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
 .sales-head .best { flex: 1 1 100%; margin: 0; padding-top: 0; }

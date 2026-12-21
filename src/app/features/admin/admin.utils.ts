@@ -215,3 +215,24 @@ export function soldBy(rows: Row[], key: 'category' | 'collection', empty: strin
   }
   return [...map.values()].sort((a, b) => b.count - a.count || b.value - a.value);
 }
+
+/** Todo lo que pasó un día: lo vendido, el dinero y la comparación con el día anterior. */
+export function dayReport(rows: Row[], date: string) {
+  const sold = (d: string) => rows.filter((r) => r.sold && r.soldAt === d);
+  const items = sold(date).sort((a, b) => finalPrice(b) - finalPrice(a) || a.name.localeCompare(b.name, 'es'));
+  const value = items.reduce((t, r) => t + finalPrice(r), 0);
+  const before = sold(shift(date, -1));
+  const beforeValue = before.reduce((t, r) => t + finalPrice(r), 0);
+  return {
+    date,
+    items,
+    count: items.length,
+    value,
+    ticket: items.length ? Math.round(value / items.length) : 0,
+    prevCount: before.length,
+    prevValue: beforeValue,
+    pct: before.length ? Math.round(((items.length - before.length) / before.length) * 100) : null,
+    byCollection: soldBy(items, 'collection', 'Sin colección'),
+    byCategory: soldBy(items, 'category', 'Sin categoría'),
+  };
+}

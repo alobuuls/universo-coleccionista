@@ -1,4 +1,4 @@
-import { cumulative, lastDays, nextId, planRounding, roundPrice, Row, salesByDay, salesByWeek, salesMap, salesSummary, soldBy, stats, toFile, weekStart } from './admin.utils';
+import { cumulative, dayReport, lastDays, nextId, planRounding, roundPrice, Row, salesByDay, salesByWeek, salesMap, salesSummary, soldBy, stats, toFile, weekStart } from './admin.utils';
 
 const row = (over: Partial<Row>): Row => ({
   id: 'seed-001', name: 'A', price: 1000, category: 'C', collection: null, store: '', weight: null, images: [], ...over,
@@ -88,5 +88,30 @@ describe('panel', () => {
     expect(s.availableValue).toBe(10000 + 24900 + 4000);
     expect(s.unpriced).toBe(1);
     expect(s.soldValue).toBe(99999);
+  });
+});
+
+describe('dayReport', () => {
+  const rows = [
+    row({ id: 'a', name: 'A', price: 10000, sold: true, soldAt: '2026-12-10', collection: 'Naruto' }),
+    row({ id: 'b', name: 'B', price: 30000, sale: 50, sold: true, soldAt: '2026-12-10', collection: 'Naruto' }),
+    row({ id: 'c', name: 'C', price: 5000, sold: true, soldAt: '2026-12-09', collection: 'Marvel' }),
+    row({ id: 'd', name: 'D', price: 7000, soldAt: '2026-12-10' }), // no vendido: no cuenta
+  ];
+
+  it('suma lo vendido ese día con descuento y compara con el día anterior', () => {
+    const r = dayReport(rows, '2026-12-10');
+    expect(r.count).toBe(2);
+    expect(r.value).toBe(25000);
+    expect(r.ticket).toBe(12500);
+    expect(r.items.map((x) => x.id)).toEqual(['b', 'a']);
+    expect(r.prevCount).toBe(1);
+    expect(r.pct).toBe(100);
+    expect(r.byCollection).toEqual([{ name: 'Naruto', count: 2, value: 25000 }]);
+  });
+
+  it('un día sin ventas da ceros', () => {
+    const r = dayReport(rows, '2026-12-15');
+    expect(r).toMatchObject({ count: 0, value: 0, ticket: 0, prevCount: 0, pct: null });
   });
 });

@@ -12,7 +12,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Analytics } from '../../core/analytics';
 import { searchRows } from './buscar';
-import { cumulative, finalPrice, lastDays, nextId, planRounding, realPhotos, Row, salesByDay, salesByWeek, salesMap, salesSummary, Share, soldBy, stats, today, toFile } from './admin.utils';
+import { cumulative, dayReport, finalPrice, lastDays, nextId, planRounding, realPhotos, Row, salesByDay, salesByWeek, salesMap, salesSummary, shift, Share, soldBy, stats, today, toFile } from './admin.utils';
 import { Bars } from './bars';
 import { Donut, Slice } from './donut';
 import { Heatmap } from './heatmap';
@@ -100,6 +100,7 @@ export default class Admin {
   private readonly long = new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   protected readonly axis = (n: number) => (this.metric() === 'dinero' ? (n ? `$${this.compact.format(n)}` : '0') : String(n));
   protected readonly money = (n: number) => this.cop.format(n);
+  protected readonly finalPriceOf = (r: Row) => finalPrice(r);
   protected readonly longDate = (date: string) => this.long.format(new Date(`${date}T00:00:00Z`));
   private readonly text = (count: number, value: number) =>
     this.metric() === 'dinero' ? this.cop.format(value) : `${count} ${count === 1 ? 'vendido' : 'vendidos'}`;
@@ -211,6 +212,26 @@ export default class Admin {
     this.loadVisits();
   }
   protected readonly visitsError = signal(false);
+
+  // Estadísticas de un día elegido
+  protected readonly todayStr = today();
+  protected readonly yesterdayStr = shift(today(), -1);
+  protected readonly day = signal('');
+  protected readonly dayVisits = signal<string | null>(null);
+  protected readonly report = computed(() => (this.day() ? dayReport(this.rows(), this.day()) : null));
+
+  protected setDay(value: string) {
+    const valid = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
+    this.day.set(valid);
+    this.dayVisits.set(null);
+    const code = this.analytics.code();
+    if (!valid || !code) return;
+    // Visitas de ese día (GoatCounter guarda un resumen y puede tardar unas horas en actualizarlo).
+    this.http.get<{ count: string }>(`https://${code}.goatcounter.com/counter/TOTAL.json?start=${valid}&end=${valid}`).subscribe({
+      next: (r) => { if (this.day() === valid) this.dayVisits.set(r.count); },
+      error: () => { if (this.day() === valid) this.dayVisits.set('—'); },
+    });
+  }
 
   protected readonly token = signal(storage.get('localStorage', TOKEN) ?? '');
   protected readonly showToken = signal(false);

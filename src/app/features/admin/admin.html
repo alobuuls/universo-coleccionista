@@ -199,6 +199,68 @@
       </mat-tab>
 
       <mat-tab label="Estadísticas">
+        <section class="day" aria-labelledby="day-title">
+          <h2 id="day-title" class="sales-title">Estadísticas de un día</h2>
+          <div class="day-pick">
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>Fecha</mat-label>
+              <input matInput type="date" #dayInput [value]="day()" [max]="todayStr" (change)="setDay(dayInput.value)" />
+            </mat-form-field>
+            <button mat-stroked-button type="button" (click)="setDay(todayStr)">Hoy</button>
+            <button mat-stroked-button type="button" (click)="setDay(yesterdayStr)">Ayer</button>
+            @if (day()) { <button mat-button type="button" (click)="setDay('')">Quitar</button> }
+          </div>
+
+          @if (report(); as r) {
+            <p class="day-name">{{ longDate(r.date) }}</p>
+            <dl class="cards kpis">
+              <div>
+                <dt>Vendidos</dt>
+                <dd>{{ r.count }}</dd>
+                <span>
+                  @if (r.pct === null) { {{ r.prevCount ? '' : 'sin ventas el día anterior' }} }
+                  @else { <b [class.up]="r.pct > 0" [class.down]="r.pct < 0">{{ pct(r.pct) }}</b> vs el día anterior ({{ r.prevCount }}) }
+                </span>
+              </div>
+              <div>
+                <dt>Dinero</dt>
+                <dd>{{ money(r.value) }}</dd>
+                <span>el día anterior: {{ money(r.prevValue) }}</span>
+              </div>
+              <div>
+                <dt>Venta promedio</dt>
+                <dd>{{ money(r.ticket) }}</dd>
+                <span>por producto vendido</span>
+              </div>
+              @if (analytics.code()) {
+                <div>
+                  <dt>Visitas</dt>
+                  <dd>{{ dayVisits() ?? '…' }}</dd>
+                  <span>puede tardar unas horas en actualizarse</span>
+                </div>
+              }
+            </dl>
+
+            @if (r.items.length) {
+              <ul class="day-list">
+                @for (p of r.items; track p.id) {
+                  <li>
+                    <span class="n">{{ p.name }}<small>{{ p.collection || p.category }}</small></span>
+                    <b>{{ money(finalPriceOf(p)) }}</b>
+                  </li>
+                }
+              </ul>
+              <p class="hint">
+                Por colección: @for (c of r.byCollection; track c.name; let last = $last) { {{ c.name }} ({{ c.count }}){{ last ? '' : ', ' }} }
+              </p>
+            } @else {
+              <p class="hint">No hay ventas marcadas en esa fecha. Si vendiste y no pusiste la fecha, edita el producto y agrégala.</p>
+            }
+          } @else {
+            <p class="hint">Elige una fecha para ver lo que se vendió ese día y cuántas visitas tuvo la tienda.</p>
+          }
+        </section>
+
         @let s = stats();
         <dl class="cards">
           <div><dt>Productos</dt><dd>{{ s.total }}</dd></div>
