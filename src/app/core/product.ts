@@ -42,5 +42,5 @@ export interface CatalogItem extends Product {
   sourceSimilar: boolean;
 }
 
-export const MAX_IMAGES = 15;
+export const MAX_IMAGES = 20;
 export const PLACEHOLDER = 'img/sin-foto.svg';
