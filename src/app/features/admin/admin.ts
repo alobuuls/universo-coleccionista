@@ -20,6 +20,7 @@ import { Point, Trend } from './trend';
 import { EditDialog, EditData } from './edit-dialog';
 import { publishDb } from './github';
 import { InstagramDialog, InstagramData, InstagramResult } from './instagram-dialog';
+import { OffersDialog, OffersDialogData } from './offers-dialog';
 import { cleanToken, Connection, HANDLE, loadConnection, loadPosted, refreshToken, saveConnection, whoAmI } from './instagram';
 import { SocialIcon } from '../../shared/social-icon';
 import { Ranking } from './ranking';
@@ -274,6 +275,15 @@ export default class Admin {
     } finally {
       this.publishing.set(false);
     }
+  }
+
+  /** Fecha límite de las ofertas (cuenta regresiva de la tienda). */
+  protected editOffers() {
+    if (!this.token()) {
+      this.snack.open('Conecta GitHub primero (botón "Conectar GitHub") para poder publicar la fecha.', 'Entendido');
+      return;
+    }
+    this.dialog.open<OffersDialog, OffersDialogData>(OffersDialog, { data: { token: this.token() }, width: '480px', maxWidth: '95vw' });
   }
 
   // Instagram

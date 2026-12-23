@@ -10,6 +10,8 @@ import { Router } from '@angular/router';
 import { CatalogService, PAGE_SIZE } from '../../core/catalog.service';
 import { countBy, filterProducts, Filters, normalize, Sort, suggest } from '../../core/catalog.utils';
 import { STORE_NAME } from '../../core/contact';
+import { whatsappUrl } from '../../core/contact';
+import { formatDeadline, Offers } from '../../core/offers';
 import { Seo } from '../../core/seo';
 import { ProductCard } from '../../shared/product-card';
 
@@ -120,8 +122,29 @@ export class Catalog {
   }
 
   /** Unidades con descuento: el número que se ve sobre "Descuentos". */
-  /** Cartel de ofertas: solo en diciembre y solo si de verdad hay productos con descuento. */
-  protected readonly promo = computed(() => new Date().getMonth() === 11 && this.saleCount() > 0);
+  protected readonly offers = inject(Offers);
+  protected readonly until = formatDeadline;
+  protected readonly comboUrl = whatsappUrl('Hola Uc Shop, quiero armar un combo: llevo 3 productos y el 4.º al 50 %. Estos son los que me gustan: ',);
+  protected readonly pad = (n: number) => String(n).padStart(2, '0');
+
+  /**
+   * Cartel de ofertas: solo si de verdad hay productos con descuento y las ofertas siguen vigentes.
+   * Con fecha límite (ofertas.json) se muestra hasta esa fecha; sin ella, solo en diciembre.
+   */
+  protected readonly promo = computed(
+    () => this.offers.active() && this.saleCount() > 0 && (!!this.offers.deadline() || new Date().getMonth() === 11),
+  );
+  /** Menos de un día: el cartel avisa que son las últimas horas. */
+  protected readonly urgent = computed(() => {
+    const left = this.offers.left();
+    return !!left && left.total < 86_400_000;
+  });
+  protected readonly clockLabel = computed(() => {
+    const t = this.offers.left();
+    if (!t) return '';
+    const unit = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+    return `Quedan ${unit(t.days, 'día', 'días')}, ${unit(t.hours, 'hora', 'horas')} y ${unit(t.minutes, 'minuto', 'minutos')}`;
+  });
   protected readonly maxSale = computed(() => Math.max(0, ...this.catalog.products().filter((p) => !p.sold).map((p) => p.discount)));
 
   protected readonly saleCount = computed(() => this.catalog.products().reduce((n, p) => n + (p.discount > 0 ? p.stock : 0), 0));

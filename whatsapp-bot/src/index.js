@@ -1,4 +1,4 @@
-import { buildCatalog } from './catalog.js';
+import { buildCatalog, parseDeadline } from './catalog.js';
 import { handle } from './brain.js';
 import { CodeStore, hashCode } from './codes.js';
 
@@ -51,8 +51,26 @@ function makeIo(env) {
     kv: env.BOT,
     now: () => new Date(),
     // El catálogo se refresca cada 5 minutos: lo que publiques en la tienda llega solo al bot.
-    catalog: async () => buildCatalog(await cached(env, 'db', `${site}data/db.json`, 300)),
-    config: async () => ({ envios: '', pagos: '', horario: '', devoluciones: '', ...(await cached(env, 'cfg', `${site}data/chatbot.json`, 300)) }),
+    catalog: async () => {
+      const rows = await cached(env, 'db', `${site}data/db.json`, 300);
+      // Si la fecha límite de ofertas (data/ofertas.json) ya pasó, los descuentos no cuentan.
+      let sales = true;
+      try {
+        const deadline = parseDeadline((await cached(env, 'ofertas', `${site}data/ofertas.json`, 300))?.hasta);
+        if (deadline && Date.now() >= deadline.getTime()) sales = false;
+      } catch { /* sin archivo: ofertas sin vencimiento */ }
+      return buildCatalog(rows, sales);
+    },
+    config: async () => {
+      const cfg = { envios: '', pagos: '', horario: '', devoluciones: '', ...(await cached(env, 'cfg', `${site}data/chatbot.json`, 300)) };
+      // Promo "lleva 3 y el 4.º al 50 %": la enciende el admin (data/ofertas.json) y vence con las ofertas.
+      try {
+        const o = await cached(env, 'ofertas', `${site}data/ofertas.json`, 300);
+        const d = parseDeadline(o?.hasta);
+        cfg.combo = !!o?.cuarto && !(d && Date.now() >= d.getTime());
+      } catch { cfg.combo = false; }
+      return cfg;
+    },
     // AI_MODEL admite varios modelos separados por coma. Cada uno tiene un tiempo máximo:
     // Cloudflare corta el trabajo en segundo plano a los ~30 s, así que hay que responder antes.
     ai: async (messages) => {

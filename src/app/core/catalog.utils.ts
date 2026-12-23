@@ -46,7 +46,8 @@ const randomRank = (id: string, seed: number) => {
  * nombre y precio son unidades de un solo producto. Máximo 15 imágenes (MAX_IMAGES).
  * Los campos internos (persona, fecha) no pasan a la vista.
  */
-export function toCatalog(records: (Product & { date?: string })[]): CatalogItem[] {
+/** `sales` en false = terminó la fecha límite de las ofertas: se ignoran los descuentos. */
+export function toCatalog(records: (Product & { date?: string })[], sales = true): CatalogItem[] {
   const used = new Set<string>();
   // Más recientes primero.
   const sorted = [...records].sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
@@ -58,7 +59,7 @@ export function toCatalog(records: (Product & { date?: string })[]): CatalogItem
     for (let n = 2; used.has(id); n++) id = `${record.id}-${n}`;
     used.add(id);
 
-    const discount = Math.min(Math.max(record.sale ?? record.discount ?? 0, 0), 90);
+    const discount = sales ? Math.min(Math.max(record.sale ?? record.discount ?? 0, 0), 90) : 0;
     const images = [...new Set((record.images ?? []).filter(Boolean))].slice(0, MAX_IMAGES);
     const own = /^https?:\/\//i.test(sourceUrl ?? '') ? sourceUrl : undefined;
     const [byId, similar] = BY_ID[record.id] ?? [];

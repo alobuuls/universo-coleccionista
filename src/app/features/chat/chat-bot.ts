@@ -10,6 +10,8 @@ export interface ChatConfig {
   ubicacion?: string;
   devoluciones?: string;
   mayorista?: string;
+  /** Promo vigente: lleva 3 y el 4.º al 50 % (la pone el sitio, no chatbot.json). */
+  combo?: boolean;
 }
 
 export interface ReplyLink {
@@ -215,10 +217,14 @@ export function answer(input: string, products: CatalogItem[], config: ChatConfi
   // Búsquedas sobre el catálogo
   const budget = parseBudget(n);
 
+  const COMBO = 'Lleva 3 productos y el 4.º va al 50 %. El descuento se aplica al de menor precio, o a cualquiera si los 4 cuestan lo mismo. Escríbenos por WhatsApp para armar tu combo.';
+  if (config.combo && has(n, /\b(combo|cuarto|4to|4o|tres|3x4|3 x 4|50)\b/) && has(n, /\b(combo|promo|promocion|descuento|oferta|50|cuarto|4to)\b/)) {
+    return { text: `🎁 ${COMBO}`, chips: ['Ofertas', 'Hablar por WhatsApp'], whatsapp: 'Hola, quiero armar un combo: llevo 3 y el 4.º al 50 %.' };
+  }
   if (has(n, /\b(oferta|ofertas|descuento|descuentos|rebaja|rebajas|promo|promocion|promociones)\b/)) {
     const deals = available.filter((p) => p.discount > 0).sort((a, b) => b.discount - a.discount);
     return deals.length
-      ? { text: `Estas son las ofertas que hay ahora (${deals.length}):`, products: deals.slice(0, 4), chips: ['Cómo comprar'], whatsapp: 'Hola, quiero información de las ofertas.' }
+      ? { text: `${config.combo ? `🎁 ${COMBO}\n\n` : ''}Estas son las ofertas que hay ahora (${deals.length}):`, products: deals.slice(0, 4), chips: ['Cómo comprar'], whatsapp: 'Hola, quiero información de las ofertas.' }
       : { text: 'Por ahora no tengo productos con descuento. Si quieres, mira lo más económico o pregunta por WhatsApp si hay algo en camino.', chips: ['Hasta 15 mil', 'Hablar por WhatsApp'] };
   }
   if (has(n, /\b(nuevo|nuevos|novedad|novedades|llego|llegaron|recien)\b/)) {

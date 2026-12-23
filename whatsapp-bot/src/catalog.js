@@ -8,14 +8,23 @@ const percent = (r) => Math.min(Math.max(Number(r.sale ?? r.discount ?? 0) || 0,
 const price = (r) => (typeof r.price === 'number' ? r.price : Number(String(r.price ?? '').replace(/[^\d]/g, '')) || 0);
 
 /** Agrupa los registros iguales (mismo nombre público y precio): stock = unidades sin vender. */
-export function buildCatalog(records) {
+/** "2026-12-25T12:01" (hora de Colombia) → Date, o null si está vacío o mal escrito. */
+export function parseDeadline(hasta) {
+  const t = String(hasta ?? '').trim().replace(' ', 'T');
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(t)) return null;
+  const d = new Date(`${t}${t.length === 16 ? ':00' : ''}-05:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** Con sales=false (la fecha límite ya pasó) ningún producto tiene descuento. */
+export function buildCatalog(records, sales = true) {
   const map = new Map();
   for (const r of records) {
     if (!r?.name) continue;
     const name = publicName(r.name);
     const key = `${normalize(name)}|${price(r)}`;
     const item = map.get(key) ?? {
-      id: r.id, name, price: price(r), discount: percent(r), collection: r.collection ?? null,
+      id: r.id, name, price: price(r), discount: sales ? percent(r) : 0, collection: r.collection ?? null,
       category: r.category ?? '', stock: 0, featured: false,
     };
     if (!r.sold) { item.stock++; if (item.stock === 1) item.id = r.id; }

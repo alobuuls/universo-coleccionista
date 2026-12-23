@@ -3,13 +3,36 @@
     <section class="promo" aria-labelledby="promo-title">
       <mat-icon class="flake a" aria-hidden="true">ac_unit</mat-icon>
       <mat-icon class="flake b" aria-hidden="true">ac_unit</mat-icon>
-      <div>
-        <h2 id="promo-title">Ofertas solo por diciembre</h2>
+      <div class="copy">
+        <h2 id="promo-title">{{ urgent() ? '¡Últimas horas de oferta!' : offers.deadline() ? 'Ofertas por tiempo limitado' : 'Ofertas solo por diciembre' }}</h2>
         <p>Hasta {{ maxSale() }}% de descuento en {{ saleCount() }} {{ saleCount() === 1 ? 'producto' : 'productos' }}.</p>
+        @if (offers.deadline(); as d) {
+          <p class="until">Los descuentos estarán disponibles hasta el <strong>{{ until(d) }}</strong></p>
+        }
       </div>
+      @if (offers.left(); as t) {
+        <div class="clock" [class.urgent]="urgent()" role="timer" aria-live="off" [attr.aria-label]="clockLabel()">
+          <div><b>{{ t.days }}</b><span>{{ t.days === 1 ? 'día' : 'días' }}</span></div>
+          <div><b>{{ pad(t.hours) }}</b><span>{{ t.hours === 1 ? 'hora' : 'horas' }}</span></div>
+          <div><b>{{ pad(t.minutes) }}</b><span>min</span></div>
+          <div><b>{{ pad(t.seconds) }}</b><span>seg</span></div>
+        </div>
+      }
       <button type="button" (click)="set('descuentos', filters().onSale ? '' : '1')">
         {{ filters().onSale ? 'Ver todo' : 'Ver ofertas' }}
       </button>
+    </section>
+  }
+  @if (offers.cuarto()) {
+    <section class="combo" aria-labelledby="combo-title">
+      <div class="stack" aria-hidden="true">
+        <span>1</span><span>2</span><span>3</span><span class="free">4<small>50%</small></span>
+      </div>
+      <div class="copy">
+        <h2 id="combo-title">Lleva 3 y el 4.º va al 50 %</h2>
+        <p>El descuento se aplica al producto de menor precio, o a cualquiera si los 4 cuestan lo mismo.</p>
+      </div>
+      <a class="cta" [href]="comboUrl" target="_blank" rel="noopener">Armar mi combo</a>
     </section>
   }
   <h1>Encuentra tu próximo favorito</h1>

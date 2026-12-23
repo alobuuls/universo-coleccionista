@@ -5,6 +5,7 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { CatalogService } from '../../core/catalog.service';
 import { publicName } from '../../core/catalog.utils';
+import { Offers } from '../../core/offers';
 import { botUrl, STORE_NAME, WHATSAPP, WHATSAPP_BOT, whatsappUrl } from '../../core/contact';
 import { CatalogItem } from '../../core/product';
 import { SocialIcon } from '../../shared/social-icon';
@@ -166,6 +167,7 @@ interface Message extends Reply {
 export class Chat {
   private readonly catalog = inject(CatalogService);
   private readonly router = inject(Router);
+  private readonly offers = inject(Offers);
   private readonly log = viewChild<ElementRef<HTMLElement>>('log');
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
 
@@ -239,7 +241,7 @@ export class Chat {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(() => {
       this.typing.set(false);
-      this.messages.update((list) => [...list, { from: 'bot', ...answer(text, this.catalog.products(), this.config) }]);
+      this.messages.update((list) => [...list, { from: 'bot', ...answer(text, this.catalog.products(), { ...this.config, combo: this.offers.cuarto() }) }]);
       this.scroll();
     }, calm ? 0 : 450);
   }

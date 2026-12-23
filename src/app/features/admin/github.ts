@@ -63,13 +63,17 @@ export interface PublishResult {
  * 2) rama principal: para que el próximo "build:pages" no vuelva a publicar un db.json viejo.
  */
 export async function publishDb(token: string, file: string, fetcher: Fetcher = fetch): Promise<PublishResult> {
-  const message = 'Actualiza db.json desde el panel admin';
-  await putFile(token, REPO.pagesBranch, 'data/db.json', file, message, fetcher);
+  return publishData(token, 'db.json', file, 'Actualiza db.json desde el panel admin', fetcher);
+}
+
+/** Igual que publishDb pero para cualquier archivo de la carpeta data (por ejemplo ofertas.json). */
+export async function publishData(token: string, name: string, file: string, message: string, fetcher: Fetcher = fetch): Promise<PublishResult> {
+  await putFile(token, REPO.pagesBranch, `data/${name}`, file, message, fetcher);
   try {
     const repo = await fetcher(`${API}/repos/${REPO.owner}/${REPO.name}`, { headers: headers(token), cache: 'no-store' });
     if (!repo.ok) throw new GithubError(repo.status, explain(repo.status));
     const { default_branch } = (await repo.json()) as { default_branch: string };
-    await putFile(token, default_branch, 'public/data/db.json', file, message, fetcher);
+    await putFile(token, default_branch, `public/data/${name}`, file, message, fetcher);
     return { pages: true, sourceError: null, sourceBranch: default_branch };
   } catch (e) {
     return { pages: true, sourceError: e instanceof Error ? e.message : 'No se pudo guardar en la rama principal.', sourceBranch: null };

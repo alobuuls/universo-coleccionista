@@ -115,4 +115,10 @@ describe('asistente', () => {
   it('un mensaje sin palabras útiles no promete nada', () => {
     expect(answer('jajaja ok', items).text).toMatch(/No te entendí/);
   });
+
+  it('explica la promo del 4.º al 50 % solo si está activa', () => {
+    expect(answer('hay promo del cuarto al 50', items, { combo: true }).text).toMatch(/4\.º va al 50/);
+    expect(answer('ofertas', items, { combo: true }).text).toMatch(/Lleva 3/);
+    expect(answer('ofertas', items, {}).text).not.toMatch(/Lleva 3/);
+  });
 });

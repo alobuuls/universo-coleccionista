@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildCatalog, search } from '../src/catalog.js';
+import { buildCatalog, parseDeadline, search } from '../src/catalog.js';
 import { handle, inDeliveryHours } from '../src/brain.js';
 
 const records = [
@@ -115,4 +115,11 @@ test('si la IA falla, responde con el catálogo y avisa al dueño', async () => 
   await handle(io, '573111', 'peluche stitch');
   assert.match(sent.at(-1).text, /Peluche Stitch/);
   assert.ok(sent.some((s) => s.to === '573000000000' && /IA no pudo/.test(s.text)));
+});
+
+test('fecha límite de ofertas: parseo en hora de Colombia y sin descuentos al vencer', () => {
+  assert.equal(parseDeadline('2026-12-25T12:01').toISOString(), '2026-12-25T17:01:00.000Z');
+  assert.equal(parseDeadline(''), null);
+  assert.equal(parseDeadline('mañana'), null);
+  assert.equal(buildCatalog(records, false).find((p) => p.name === 'Peluche Stitch').finalPrice, 40000);
 });
