@@ -1,5 +1,26 @@
 import { buildCatalog } from './catalog.js';
 import { handle } from './brain.js';
+import { CodeStore, hashCode } from './codes.js';
+
+/** Durable Object: un único lugar (consistente) donde viven los códigos de descuento. */
+export class Codes {
+  constructor(state) {
+    this.store = new CodeStore(state.storage.sql);
+  }
+
+  async fetch(request) {
+    const { op, hash, hashes, percent, ip, productId, detail } = await request.json();
+    switch (op) {
+      case 'load': return Response.json(this.store.load(hashes ?? [], Number(percent) || 10));
+      case 'check': return Response.json(this.store.check(hash, ip));
+      case 'redeem': return Response.json(this.store.redeem(hash, ip, productId, detail));
+      case 'lookup': return Response.json(this.store.lookup(hash));
+      case 'summary': return Response.json(this.store.summary());
+      default: return new Response('?', { status: 400 });
+    }
+  }
+}
+
 
 const GRAPH = 'https://graph.facebook.com/v23.0';
 
@@ -101,6 +122,49 @@ export default {
       if (!(await verifySignature(body, request.headers.get('x-hub-signature-256'), env.APP_SECRET))) return new Response('Bad signature', { status: 401 });
       ctx.waitUntil(process(env, JSON.parse(body)));
       return new Response('ok');
+    }
+
+
+    // ---- Códigos de descuento (los usa la tienda) ----
+    const origin = request.headers.get('origin') ?? '';
+    const site = new URL(env.SITE_URL).origin;
+    const cors = {
+      'Access-Control-Allow-Origin': [site, 'http://localhost:4200', 'http://localhost:4300'].includes(origin) ? origin : site,
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      Vary: 'Origin',
+    };
+    const codes = () => env.CODES.get(env.CODES.idFromName('codigos'));
+    const askCodes = (body) => codes().fetch('https://codes/op', { method: 'POST', body: JSON.stringify(body) });
+
+    if (url.pathname.startsWith('/codigo/')) {
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+      if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: cors });
+      let data = {};
+      try { data = await request.json(); } catch { /* cuerpo vacío */ }
+      const hash = await hashCode(data.code);
+      const ip = request.headers.get('cf-connecting-ip') ?? 'desconocida';
+      const op = url.pathname === '/codigo/validar' ? 'check' : url.pathname === '/codigo/canjear' ? 'redeem' : '';
+      if (!op || !String(data.code ?? '').trim()) return Response.json({ ok: false, reason: 'no-existe' }, { headers: cors });
+      const res = await askCodes({ op, hash, ip, productId: data.productId, detail: String(data.detail ?? '') });
+      return new Response(res.body, { headers: { ...cors, 'Content-Type': 'application/json' } });
+    }
+
+    // Cargar códigos nuevos (solo tú): POST /codigos/cargar con la cabecera x-admin-key
+    if (url.pathname === '/codigos/cargar' && request.method === 'POST') {
+      if (!env.ADMIN_KEY || request.headers.get('x-admin-key') !== env.ADMIN_KEY) return new Response('Forbidden', { status: 403 });
+      const { hashes, percent } = await request.json();
+      return askCodes({ op: 'load', hashes, percent });
+    }
+
+    // Comprobar un código que te mandó un cliente: /codigos/verificar?clave=TU_ADMIN_KEY&code=UC-XXXX-XXXX
+    if (url.pathname === '/codigos/verificar' && env.ADMIN_KEY && url.searchParams.get('clave') === env.ADMIN_KEY) {
+      return askCodes({ op: 'lookup', hash: await hashCode(url.searchParams.get('code')) });
+    }
+
+    // Cuántos hay, cuántos se usaron y en qué producto: /codigos?clave=TU_ADMIN_KEY
+    if (url.pathname === '/codigos' && env.ADMIN_KEY && url.searchParams.get('clave') === env.ADMIN_KEY) {
+      return askCodes({ op: 'summary' });
     }
 
     // Lista de pedidos: /pedidos?clave=TU_ADMIN_KEY

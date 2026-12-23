@@ -51,7 +51,31 @@
           @if (item.sold) {
             <button mat-flat-button type="button" class="buy" disabled>Agotado</button>
           } @else {
-            <a mat-flat-button class="buy whatsapp" [href]="whatsapp(item)" target="_blank" rel="noopener" (click)="countBuy(item)">
+            <div class="coupon">
+              @if (coupon.applied(); as c) {
+                <p class="applied">
+                  <mat-icon aria-hidden="true">sell</mat-icon>
+                  <span>Código <b>{{ c.code }}</b>: −{{ c.percent }}%</span>
+                  <button type="button" class="link" (click)="coupon.clear()">Quitar</button>
+                </p>
+                <p class="with-code">
+                  Con tu código: <strong>{{ priceWithCode(item.finalPrice, c.percent) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+                </p>
+                <p class="hint">Se canjea al tocar «Comprar por WhatsApp». Cada código sirve una sola vez.</p>
+              } @else {
+                <form (submit)="applyCode($event, codeInput.value)">
+                  <label for="codigo">¿Tienes un código de descuento?</label>
+                  <div class="row">
+                    <input #codeInput id="codigo" name="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="UC-XXXX-XXXX" />
+                    <button mat-stroked-button type="submit" [disabled]="coupon.busy()">Aplicar</button>
+                  </div>
+                </form>
+              }
+              @if (coupon.message()) {
+                <p class="error" role="alert">{{ coupon.message() }}</p>
+              }
+            </div>
+            <a mat-flat-button class="buy whatsapp" [href]="whatsapp(item)" target="_blank" rel="noopener" (click)="buy($event, item)" [attr.aria-busy]="coupon.busy()">
               <app-social-icon name="whatsapp" [mono]="true" /> Comprar por WhatsApp
             </a>
           }

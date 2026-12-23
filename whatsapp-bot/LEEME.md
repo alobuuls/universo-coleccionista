@@ -47,3 +47,35 @@ asígnale tu app con control total → **Generar token** con permisos `whatsapp_
 - **Modelo de IA:** `AI_MODEL` en `wrangler.toml` (varios separados por coma; usa el siguiente si uno falla). Cloudflare retira modelos de vez en cuando: si te llega el aviso "La IA no pudo responder", mira el *Motivo* y cambia el modelo por uno vigente de https://developers.cloudflare.com/workers-ai/models/
 - **Seguridad:** nunca pegues tokens en el chat ni en archivos del proyecto.
 - **Pruebas:** `npm test` (9 pruebas con mensajes simulados; no prueban WhatsApp real).
+
+## Códigos de descuento (sorteos)
+Cada código sirve **una sola vez en el mundo**: el bot los guarda en una base de datos de Cloudflare
+(Durable Object) y los gasta de forma atómica, así que dos personas no pueden canjear el mismo a la vez.
+Los códigos se guardan como huella (SHA-256), no en texto: nadie puede leerlos desde la base de datos.
+
+**Cómo lo vive el cliente:** en el detalle de un producto escribe su código y toca *Aplicar* (se comprueba sin gastarlo).
+Ve el precio con descuento y al tocar *Comprar por WhatsApp* el código se gasta y el mensaje te llega con el código y el precio rebajado.
+El descuento se suma sobre el precio final (si el producto ya tiene oferta, se aplica encima).
+
+**Preparar un sorteo:**
+1. Antes que nada, cambia `ADMIN_KEY` por una clave larga (con `123456` cualquiera podría cargar códigos propios):
+   `npx wrangler secret put ADMIN_KEY`
+2. `npx wrangler deploy` (crea la base de datos de códigos la primera vez).
+3. Generar códigos nuevos (opcional; ya te entregué 100 de 10%): `node scripts/generar-codigos.mjs --cantidad 100 --descuento 10`
+   Crea la carpeta `codigos-generados` con `codigos-sorteo.csv` (los códigos, para repartir) y `codigos-cargar.json` (solo huellas).
+4. Cargarlos (copia `codigos-cargar.json` a esta carpeta; en Git Bash):
+   ```
+   read -s ADMIN        # pega tu ADMIN_KEY (no se ve) y Enter
+   curl -X POST https://uc-shop-whatsapp.ucshop.workers.dev/codigos/cargar \
+     -H "x-admin-key: $ADMIN" -H "Content-Type: application/json" -d @codigos-cargar.json
+   ```
+   Debe responder `{"added":100,"total":100}`. Volver a cargar el mismo archivo no revive códigos ya usados.
+
+**Controlar el sorteo:**
+- Resumen (cuántos hay, cuántos usados y en qué producto): `https://uc-shop-whatsapp.ucshop.workers.dev/codigos?clave=TU_ADMIN_KEY`
+- Comprobar un código que te llegó por WhatsApp: `.../codigos/verificar?clave=TU_ADMIN_KEY&code=UC-XXXX-XXXX`
+  (dice si existe, si se usó, cuándo y en qué producto).
+
+**Cuidado:** no subas `codigos-sorteo.csv` a GitHub. Quien tenga el archivo tiene todos los códigos.
+Bloqueo: una misma conexión que falle 30 veces en una hora queda bloqueada esa hora (evita adivinar códigos).
+Los códigos no vencen; si quieres una fecha límite, dímelo.

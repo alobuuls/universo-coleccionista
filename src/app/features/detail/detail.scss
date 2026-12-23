@@ -17,7 +17,22 @@ h1 { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 800; }
 .gallery.soldout .frame, .gallery.soldout .thumbs { opacity: .45; filter: grayscale(.9); }
 .price { font-size: 1.8rem; color: var(--brand); margin: 16px 0 4px; }
 .saving { margin: 0; font-weight: 600; }
-.buy { width: 100%; height: 52px; margin: 20px 0 12px; }
+.buy { width: 100%; height: 52px; margin: 8px 0 12px; }
+.coupon { margin-top: 20px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--surface); }
+.coupon label { display: block; margin-bottom: 8px; font-weight: 600; }
+.coupon .row { display: flex; gap: 8px; }
+.coupon input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit; letter-spacing: .06em; text-transform: uppercase; }
+.coupon input::placeholder { letter-spacing: 0; text-transform: none; color: var(--muted); }
+.coupon input:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.coupon button[type=submit] { height: 44px; }
+.coupon p { margin: 0; }
+.coupon .applied { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.coupon .applied mat-icon { color: var(--brand); }
+.coupon .link { margin-left: auto; border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; }
+.coupon .with-code { margin-top: 6px; font-size: 1.1rem; }
+.coupon .with-code strong { color: var(--brand); }
+.coupon .hint { margin-top: 6px; color: var(--muted); font-size: .85rem; }
+.coupon .error { margin-top: 8px; color: var(--danger); font-weight: 600; }
 .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin-bottom: 24px; }
 .source { height: 48px; }
 .note { color: var(--muted); margin: 0 0 12px; font-size: .9rem; }

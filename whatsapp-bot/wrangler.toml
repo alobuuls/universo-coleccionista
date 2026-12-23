@@ -13,6 +13,15 @@ binding = "AI"
 binding = "BOT"
 id = "aba061bb3d1a474fa491d93d8e4abeb8"
 
+# Códigos de descuento de un solo uso (base de datos consistente de Cloudflare).
+[[durable_objects.bindings]]
+name = "CODES"
+class_name = "Codes"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Codes"]
+
 [vars]
 SITE_URL = "https://alobuuls.github.io/universo-coleccionista/"
 # ID del número de teléfono (WhatsApp > Configuración de la API). No es secreto.

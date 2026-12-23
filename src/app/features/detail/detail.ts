@@ -6,7 +6,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { Analytics } from '../../core/analytics';
 import { CatalogService } from '../../core/catalog.service';
-import { buyUrl, STORE_NAME } from '../../core/contact';
+import { buyUrl, priceWithCode, STORE_NAME } from '../../core/contact';
+import { Coupon } from '../../core/coupon';
 import { CatalogItem } from '../../core/product';
 import { Seo } from '../../core/seo';
 import { Carousel } from '../../shared/carousel';
@@ -43,6 +44,8 @@ export class Detail {
     return [...same, ...similar].slice(0, 4);
   });
 
+  protected readonly coupon = inject(Coupon);
+  protected readonly priceWithCode = priceWithCode;
   private readonly document = inject(DOCUMENT);
   private readonly analytics = inject(Analytics);
 
@@ -62,7 +65,31 @@ export class Detail {
   }
 
   protected whatsapp(product: CatalogItem) {
-    return buyUrl(product, new URL(`producto/${product.id}`, this.document.baseURI).href);
+    return buyUrl(product, new URL(`producto/${product.id}`, this.document.baseURI).href, this.coupon.applied());
+  }
+
+  protected async applyCode(event: Event, value: string) {
+    event.preventDefault();
+    await this.coupon.apply(value);
+  }
+
+  /** Sin código: el enlace funciona normal. Con código: primero se gasta (una sola vez) y luego se abre WhatsApp. */
+  protected async buy(event: Event, product: CatalogItem) {
+    if (!this.coupon.active()) {
+      this.countBuy(product);
+      return;
+    }
+    event.preventDefault();
+    const url = this.whatsapp(product); // con el código, antes de gastarlo
+    // Se abre la pestaña de inmediato para que el navegador no la bloquee.
+    const tab = window.open('', '_blank');
+    if (await this.coupon.redeem(product.id, product.name)) {
+      this.countBuy(product);
+      if (tab) tab.location.href = url;
+      else window.location.assign(url);
+    } else {
+      tab?.close();
+    }
   }
 
   constructor() {
