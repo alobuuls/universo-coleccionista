@@ -42,7 +42,7 @@ Envíos: ${config.envios}
 Pagos: ${config.pagos}
 Horario: ${config.horario}
 Devoluciones: ${config.devoluciones}
-${config.combo ? 'PROMO VIGENTE: lleva 3 productos y el 4.º va al 50 % de descuento; el descuento se aplica al producto de menor precio, o a cualquiera si los 4 cuestan lo mismo. Para armar el combo el cliente escribe los 4 productos o habla con el dueño.\n' : ''}Hablar con el dueño (persona real): ${humanUrl}
+${config.combo ? 'PROMO VIGENTE: lleva 3 productos y el 4.º va al 50 % de descuento; el descuento se aplica al producto de menor precio, o a cualquiera si los 4 cuestan lo mismo. En la tienda web el cliente agrega los productos al carrito y el descuento se aplica solo; también puede escribirte los 4 productos aquí.\n' : ''}Hablar con el dueño (persona real): ${humanUrl}
 Redes: Instagram https://www.instagram.com/uc.shop.col/ · Facebook https://www.facebook.com/uc.shop.col
 Colecciones disponibles (unidades): ${summary(catalog)}
 

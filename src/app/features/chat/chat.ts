@@ -6,7 +6,7 @@ import { filter } from 'rxjs';
 import { CatalogService } from '../../core/catalog.service';
 import { publicName } from '../../core/catalog.utils';
 import { Offers } from '../../core/offers';
-import { botUrl, STORE_NAME, WHATSAPP, WHATSAPP_BOT, whatsappUrl } from '../../core/contact';
+import { STORE_NAME, WHATSAPP, whatsappUrl } from '../../core/contact';
 import { CatalogItem } from '../../core/product';
 import { SocialIcon } from '../../shared/social-icon';
 import { answer, askAbout, ChatConfig, money, Reply, START_CHIPS, stockText } from './chat-bot';
@@ -33,13 +33,9 @@ interface Message extends Reply {
           </header>
 
           <nav class="contacts" aria-label="WhatsApp de la tienda">
-            <a [href]="botHref" target="_blank" rel="noopener">
-              <app-social-icon name="whatsapp" />
-              <span><b>Dudas</b> · pregunta por WhatsApp<small>{{ botLabel }}</small></span>
-            </a>
             <a [href]="ordersHref" target="_blank" rel="noopener">
               <app-social-icon name="whatsapp" />
-              <span><b>Pedidos y compras</b><small>{{ ordersLabel }}</small></span>
+              <span><b>Pedidos y dudas</b> · escríbenos por WhatsApp<small>{{ ordersLabel }}</small></span>
             </a>
           </nav>
 
@@ -190,11 +186,9 @@ export class Chat {
 
   protected name = (p: CatalogItem) => publicName(p.name);
   protected stock = stockText;
-  protected readonly botHref = botUrl('Hola, tengo una duda.');
-  protected readonly botLabel = WHATSAPP_BOT.label;
   protected readonly ordersHref = whatsappUrl('Hola, quiero hacer un pedido.');
   protected readonly ordersLabel = WHATSAPP.label;
-  protected ask = (p: CatalogItem) => botUrl(askAbout(p, new URL(`producto/${encodeURIComponent(p.id)}`, document.baseURI).href));
+  protected ask = (p: CatalogItem) => whatsappUrl(askAbout(p, new URL(`producto/${encodeURIComponent(p.id)}`, document.baseURI).href));
   protected wa = (text: string) => whatsappUrl(text);
 
   protected toggle() {

@@ -57,3 +57,4 @@ ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, c
 .stock { display: flex; width: fit-content; align-items: center; gap: 6px; margin: 14px 0 0; padding: 7px 14px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-weight: 700; }
 .stock.last { background: #c62828; color: #fff; font-size: 1.05rem; animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.04); box-shadow: 0 0 0 8px rgb(198 40 40 / .18); } }
+.add { margin-top: 16px; }

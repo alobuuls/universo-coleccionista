@@ -6,13 +6,14 @@ import { LikesService } from './core/likes';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { ThemeService } from './core/theme';
+import { Cart } from './core/cart';
 import { Analytics } from './core/analytics';
 import { CatalogService } from './core/catalog.service';
 import { MatIconModule } from '@angular/material/icon';
 import { Chat } from './features/chat/chat';
 import { Snow } from './shared/snow';
 import { SocialIcon } from './shared/social-icon';
-import { botUrl, FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, WHATSAPP_BOT, whatsappUrl } from './core/contact';
+import { FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, whatsappUrl } from './core/contact';
 
 @Component({
   selector: 'app-root',
@@ -33,6 +34,11 @@ import { botUrl, FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, WHATSAPP_BOT, whatsa
         [attr.aria-label]="'Mis me gusta: ' + liked()">
         <mat-icon>favorite</mat-icon>
       </a>
+      <a mat-icon-button routerLink="/carrito" [matBadge]="cart.count()" [matBadgeHidden]="!cart.count()" matBadgeSize="medium" aria-hidden="false"
+        [attr.aria-label]="'Mi carrito: ' + cart.count() + ' productos'">
+        <mat-icon>shopping_cart</mat-icon>
+      </a>
+      <a mat-icon-button routerLink="/sellos" aria-label="Mis sellos y premios"><mat-icon>loyalty</mat-icon></a>
       <button mat-icon-button type="button" [matMenuTriggerFor]="themes" aria-label="Cambiar tema">
         <mat-icon>{{ icon() }}</mat-icon>
       </button>
@@ -54,8 +60,7 @@ import { botUrl, FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, WHATSAPP_BOT, whatsa
     <footer>
       <p>{{ name }}</p>
       <ul>
-        <li><a [href]="whatsappBot" target="_blank" rel="noopener"><app-social-icon name="whatsapp" /> Dudas · {{ phoneBot }}</a></li>
-        <li><a [href]="whatsapp" target="_blank" rel="noopener"><app-social-icon name="whatsapp" /> Pedidos y compras · {{ phone }}</a></li>
+        <li><a [href]="whatsapp" target="_blank" rel="noopener"><app-social-icon name="whatsapp" /> Pedidos y dudas · {{ phone }}</a></li>
         <li><a [href]="facebook" target="_blank" rel="noopener"><app-social-icon name="facebook" /> Facebook</a></li>
         <li><a [href]="instagram" target="_blank" rel="noopener"><app-social-icon name="instagram" /> Instagram</a></li>
       </ul>
@@ -126,6 +131,7 @@ import { botUrl, FACEBOOK, INSTAGRAM, STORE_NAME, WHATSAPP, WHATSAPP_BOT, whatsa
 export class App {
   protected readonly name = STORE_NAME;
   protected readonly theme = inject(ThemeService);
+  protected readonly cart = inject(Cart);
   protected readonly options = [
     { value: 'light', label: 'Claro', icon: 'light_mode' },
     { value: 'dark', label: 'Oscuro', icon: 'dark_mode' },
@@ -134,8 +140,6 @@ export class App {
   protected readonly icon = computed(() => this.options.find((o) => o.value === this.theme.theme())!.icon);
   protected readonly phone = WHATSAPP.label;
   protected readonly whatsapp = whatsappUrl('Hola, quiero hacer un pedido.');
-  protected readonly phoneBot = WHATSAPP_BOT.label;
-  protected readonly whatsappBot = botUrl('Hola, tengo una duda.');
   protected readonly facebook = FACEBOOK;
   protected readonly instagram = INSTAGRAM;
   private readonly router = inject(Router);

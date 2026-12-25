@@ -10,6 +10,7 @@ import { buyUrl, priceWithCode, STORE_NAME } from '../../core/contact';
 import { Coupon } from '../../core/coupon';
 import { CatalogItem } from '../../core/product';
 import { Seo } from '../../core/seo';
+import { AddToCart } from '../../shared/add-to-cart';
 import { Carousel } from '../../shared/carousel';
 import { DealPin } from '../../shared/deal-pin';
 import { LikeButton } from '../../shared/like-button';
@@ -22,7 +23,7 @@ import { SocialIcon } from '../../shared/social-icon';
 
 @Component({
   selector: 'app-detail',
-  imports: [Carousel, DealPin, LikeButton, Price, ProductCard, ShareButton, SocialIcon, Tag, CurrencyPipe, RouterLink, MatButtonModule, MatIconModule],
+  imports: [AddToCart, Carousel, DealPin, LikeButton, Price, ProductCard, ShareButton, SocialIcon, Tag, CurrencyPipe, RouterLink, MatButtonModule, MatIconModule],
   templateUrl: './detail.html',
   styleUrl: './detail.scss',
 })
@@ -65,7 +66,13 @@ export class Detail {
   }
 
   protected whatsapp(product: CatalogItem) {
-    return buyUrl(product, new URL(`producto/${product.id}`, this.document.baseURI).href, this.coupon.applied());
+    return buyUrl(product, new URL(`producto/${product.id}`, this.document.baseURI).href, this.codeFor(product));
+  }
+
+  /** El código aplicado, solo si vale para este producto (los códigos regalo pueden ser de algunos productos). */
+  protected codeFor(product: CatalogItem) {
+    const c = this.coupon.applied();
+    return c && (!c.ids || c.ids.some((id) => product.ids.includes(id))) && (!c.maxPrice || product.finalPrice < c.maxPrice) ? c : null;
   }
 
   protected async applyCode(event: Event, value: string) {
@@ -75,7 +82,7 @@ export class Detail {
 
   /** Sin código: el enlace funciona normal. Con código: primero se gasta (una sola vez) y luego se abre WhatsApp. */
   protected async buy(event: Event, product: CatalogItem) {
-    if (!this.coupon.active()) {
+    if (!this.codeFor(product)) {
       this.countBuy(product);
       return;
     }
@@ -83,7 +90,7 @@ export class Detail {
     const url = this.whatsapp(product); // con el código, antes de gastarlo
     // Se abre la pestaña de inmediato para que el navegador no la bloquee.
     const tab = window.open('', '_blank');
-    if (await this.coupon.redeem(product.id, product.name)) {
+    if (await this.coupon.redeem(product.id, product.name, product.ids)) {
       this.countBuy(product);
       if (tab) tab.location.href = url;
       else window.location.assign(url);

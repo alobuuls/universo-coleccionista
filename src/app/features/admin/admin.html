@@ -137,6 +137,8 @@
           <button mat-flat-button type="button" (click)="edit()"><mat-icon>add</mat-icon> Nuevo producto</button>
           <button mat-icon-button type="button" [matMenuTriggerFor]="more" aria-label="Más acciones"><mat-icon>more_vert</mat-icon></button>
           <mat-menu #more>
+            <button mat-menu-item type="button" (click)="openGiftCodes()"><mat-icon>card_giftcard</mat-icon> Códigos de descuento</button>
+            <button mat-menu-item type="button" (click)="openLoyalty()"><mat-icon>loyalty</mat-icon> Clientes y sellos</button>
             <button mat-menu-item type="button" (click)="editOffers()"><mat-icon>timer</mat-icon> Fecha límite de las ofertas</button>
             <button mat-menu-item type="button" (click)="roundPrices()"><mat-icon>sell</mat-icon> Terminar precios en 900</button>
             <button mat-menu-item type="button" (click)="download()"><mat-icon>download</mat-icon> Descargar db.json</button>

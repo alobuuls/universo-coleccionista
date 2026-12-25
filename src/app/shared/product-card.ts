@@ -2,6 +2,7 @@ import { Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CatalogService } from '../core/catalog.service';
 import { CatalogItem } from '../core/product';
+import { AddToCart } from './add-to-cart';
 import { Carousel } from './carousel';
 import { DealPin } from './deal-pin';
 import { LikeButton } from './like-button';
@@ -11,7 +12,7 @@ import { Tag } from './tag';
 
 @Component({
   selector: 'app-product-card',
-  imports: [Carousel, DealPin, LikeButton, Price, ShareButton, Tag, RouterLink],
+  imports: [AddToCart, Carousel, DealPin, LikeButton, Price, ShareButton, Tag, RouterLink],
   template: `
     <article (pointerdown)="activate()" (focusin)="activate()" [class.is-new]="product().tag === 'Nuevo'" [class.is-featured]="product().tag === 'Destacado'" [class.is-last]="product().tag === 'Última unidad'" [class.is-soldout]="product().sold">
       @if (product().sold) {
@@ -31,6 +32,7 @@ import { Tag } from './tag';
         [eager]="eager()"
         [transitionName]="catalog.activeId() === product().id ? 'product-image' : ''"
       />
+      <app-add-to-cart class="cart" [product]="product()" [compact]="true" />
       <a class="info" [routerLink]="['/producto', product().id]">
         <h3>{{ product().name }}</h3>
         <p class="meta">{{ product().collection ?? product().category }}</p>
@@ -57,6 +59,8 @@ import { Tag } from './tag';
     .is-featured { outline: 3px solid #b012c4; }
     .is-last { outline: 3px solid #00897b; }
     .share { position: absolute; top: 14px; right: 14px; z-index: 2; }
+    .cart { position: absolute; right: 14px; bottom: 14px; z-index: 2; width: auto; }
+    .info { padding-right: 56px !important; }
     .like { position: absolute; top: 66px; right: 14px; z-index: 2; }
     app-carousel { border-radius: calc(var(--radius) - 6px); }
     .info { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 12px 6px 6px; border-radius: 8px; }

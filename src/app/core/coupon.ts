@@ -7,6 +7,8 @@ const MESSAGES: Record<string, string> = {
   'no-existe': 'Ese código no es válido. Revisa que lo hayas escrito bien.',
   usado: 'Ese código ya fue canjeado.',
   'demasiados-intentos': 'Demasiados intentos. Prueba de nuevo en una hora.',
+  'otro-producto': 'Ese código no sirve para este producto.',
+  'precio-alto': 'Ese código solo sirve para productos de menor precio.',
 };
 const NETWORK = 'No pudimos verificar el código. Revisa tu conexión e intenta de nuevo.';
 
@@ -32,7 +34,7 @@ export class Coupon {
   readonly message = signal('');
   readonly active = computed(() => !!this.applied());
 
-  private async post(path: string, body: object): Promise<{ ok: boolean; percent?: number; reason?: string }> {
+  private async post(path: string, body: object): Promise<{ ok: boolean; percent?: number; ids?: string[]; maxPrice?: number; reason?: string }> {
     const res = await fetch(`${CODES_API}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -51,7 +53,7 @@ export class Coupon {
     try {
       const r = await this.post('/codigo/validar', { code });
       if (r.ok && r.percent) {
-        this.applied.set({ code, percent: r.percent });
+        this.applied.set({ code, percent: r.percent, ...(r.ids ? { ids: r.ids } : {}), ...(r.maxPrice ? { maxPrice: r.maxPrice } : {}) });
         save(this.applied());
         return true;
       }
@@ -66,15 +68,15 @@ export class Coupon {
   }
 
   /** Gasta el código. Si alguien más lo gastó antes, devuelve false y el descuento se quita. */
-  async redeem(productId: string, productName: string): Promise<boolean> {
+  async redeem(productId: string, productName: string, productIds: string[] = [productId]): Promise<boolean> {
     const current = this.applied();
     if (!current) return true;
     this.busy.set(true);
     try {
-      const r = await this.post('/codigo/canjear', { code: current.code, productId, detail: productName });
+      const r = await this.post('/codigo/canjear', { code: current.code, productId, productIds, detail: productName });
       if (r.ok) { this.clear(); return true; }
       this.message.set(MESSAGES[r.reason ?? ''] ?? MESSAGES['no-existe']);
-      this.clear(false);
+      if (r.reason !== 'otro-producto' && r.reason !== 'precio-alto') this.clear(false);
       return false;
     } catch {
       this.message.set(NETWORK);

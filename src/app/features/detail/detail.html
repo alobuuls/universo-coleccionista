@@ -51,6 +51,7 @@
           @if (item.sold) {
             <button mat-flat-button type="button" class="buy" disabled>Agotado</button>
           } @else {
+            <app-add-to-cart class="add" [product]="item" />
             <div class="coupon">
               @if (coupon.applied(); as c) {
                 <p class="applied">
@@ -58,10 +59,17 @@
                   <span>Código <b>{{ c.code }}</b>: −{{ c.percent }}%</span>
                   <button type="button" class="link" (click)="coupon.clear()">Quitar</button>
                 </p>
-                <p class="with-code">
-                  Con tu código: <strong>{{ priceWithCode(item.finalPrice, c.percent) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
-                </p>
-                <p class="hint">Se canjea al tocar «Comprar por WhatsApp». Cada código sirve una sola vez.</p>
+                @if (codeFor(item)) {
+                  <p class="with-code">
+                    Con tu código: <strong>{{ priceWithCode(item.finalPrice, c.percent) | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+                  </p>
+                  <p class="hint">Se canjea al tocar «Comprar por WhatsApp». Cada código sirve una sola vez.</p>
+                } @else {
+                  <p class="hint">
+                    @if (c.maxPrice && item.finalPrice >= c.maxPrice) { Tu código es para productos de menos de {{ c.maxPrice | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} (ya con su descuento) y este cuesta más. }
+                    @else { Tu código es solo para algunos productos y no aplica a este. }
+                  </p>
+                }
               } @else {
                 <form (submit)="applyCode($event, codeInput.value)">
                   <label for="codigo">¿Tienes un código de descuento?</label>
@@ -76,7 +84,7 @@
               }
             </div>
             <a mat-flat-button class="buy whatsapp" [href]="whatsapp(item)" target="_blank" rel="noopener" (click)="buy($event, item)" [attr.aria-busy]="coupon.busy()">
-              <app-social-icon name="whatsapp" [mono]="true" /> Comprar por WhatsApp
+              <app-social-icon name="whatsapp" [mono]="true" /> Comprar solo este por WhatsApp
             </a>
           }
           <div class="actions">

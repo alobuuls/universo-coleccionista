@@ -1,5 +1,5 @@
 import { countBy, normalize, publicName } from '../../core/catalog.utils';
-import { FACEBOOK, INSTAGRAM, WHATSAPP, WHATSAPP_BOT } from '../../core/contact';
+import { FACEBOOK, INSTAGRAM, WHATSAPP } from '../../core/contact';
 import { CatalogItem } from '../../core/product';
 
 /** Respuestas que dependen del negocio. Se editan en public/data/chatbot.json; lo que falte se resuelve por WhatsApp. */
@@ -185,10 +185,9 @@ export function answer(input: string, products: CatalogItem[], config: ChatConfi
     !has(n, /\b(hablar|asesor|humano|persona|escribir|contactar|llamar)\b/)
   ) {
     return {
-      text: `¡Claro! Para dudas escríbenos al ${WHATSAPP_BOT.label}; para pedidos y compras, al ${WHATSAPP.label}. Y estas son nuestras redes:`,
+      text: `¡Claro! Para pedidos, compras y dudas escríbenos al ${WHATSAPP.label}. Y estas son nuestras redes:`,
       links: [
-        { label: `Dudas · WhatsApp ${WHATSAPP_BOT.label}`, url: `https://wa.me/${WHATSAPP_BOT.number}`, icon: 'whatsapp' },
-        { label: `Pedidos y compras · WhatsApp ${WHATSAPP.label}`, url: `https://wa.me/${WHATSAPP.number}`, icon: 'whatsapp' },
+        { label: `WhatsApp ${WHATSAPP.label}`, url: `https://wa.me/${WHATSAPP.number}`, icon: 'whatsapp' },
         { label: 'Instagram', url: INSTAGRAM, icon: 'instagram' },
         { label: 'Facebook', url: FACEBOOK, icon: 'facebook' },
       ],
@@ -217,7 +216,7 @@ export function answer(input: string, products: CatalogItem[], config: ChatConfi
   // Búsquedas sobre el catálogo
   const budget = parseBudget(n);
 
-  const COMBO = 'Lleva 3 productos y el 4.º va al 50 %. El descuento se aplica al de menor precio, o a cualquiera si los 4 cuestan lo mismo. Escríbenos por WhatsApp para armar tu combo.';
+  const COMBO = 'Lleva 3 productos y el 4.º va al 50 %. El descuento se aplica al de menor precio, o a cualquiera si los 4 cuestan lo mismo. Agrégalos al carrito de la tienda y el descuento se aplica solo; luego pagas por WhatsApp.';
   if (config.combo && has(n, /\b(combo|cuarto|4to|4o|tres|3x4|3 x 4|50)\b/) && has(n, /\b(combo|promo|promocion|descuento|oferta|50|cuarto|4to)\b/)) {
     return { text: `🎁 ${COMBO}`, chips: ['Ofertas', 'Hablar por WhatsApp'], whatsapp: 'Hola, quiero armar un combo: llevo 3 y el 4.º al 50 %.' };
   }

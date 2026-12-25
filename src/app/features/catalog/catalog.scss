@@ -141,3 +141,28 @@ mat-form-field { --mat-form-field-outlined-container-shape: 14px; }
 @media (max-width: 600px) {
   .combo { padding: 14px; .cta { width: 100%; text-align: center; } }
 }
+
+.loyal {
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  margin: 0 0 20px; padding: 16px 20px; border-radius: var(--radius);
+  background: var(--brand-soft); border: 1px solid var(--line);
+  .stamps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; flex: none; }
+  .stamps li {
+    display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+    border: 2px dashed var(--muted); color: var(--muted);
+    mat-icon { font-size: 20px; width: 20px; height: 20px; }
+  }
+  .stamps li.on { border: 2px solid var(--brand); background: var(--brand); color: #fff; transform: rotate(-6deg); }
+  .stamps li.gift { border: 2px solid var(--accent); color: var(--accent); }
+  .copy { flex: 1 1 240px; min-width: 0; }
+  h2 { margin: 0 0 2px; font-family: var(--font-display); font-size: 1.15rem; }
+  p { margin: 0; color: var(--muted); font-size: .92rem; }
+  .cta {
+    flex: none; padding: 11px 20px; border-radius: 999px; font-weight: 700; text-decoration: none;
+    border: 2px solid var(--brand); color: var(--brand); transition: background .2s var(--ease), color .2s var(--ease);
+    &:hover { background: var(--brand); color: #fff; }
+    &:focus-visible { outline: 3px solid var(--brand-soft); outline-offset: 2px; }
+  }
+}
+@media (max-width: 600px) { .loyal { padding: 14px; .cta { width: 100%; text-align: center; box-sizing: border-box; } } }
+

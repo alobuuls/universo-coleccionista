@@ -20,6 +20,8 @@ import { Point, Trend } from './trend';
 import { EditDialog, EditData } from './edit-dialog';
 import { publishDb } from './github';
 import { InstagramDialog, InstagramData, InstagramResult } from './instagram-dialog';
+import { GiftCodesDialog } from './gift-codes-dialog';
+import { LoyaltyDialog } from './loyalty-dialog';
 import { OffersDialog, OffersDialogData } from './offers-dialog';
 import { cleanToken, Connection, HANDLE, loadConnection, loadPosted, refreshToken, saveConnection, whoAmI } from './instagram';
 import { SocialIcon } from '../../shared/social-icon';
@@ -275,6 +277,14 @@ export default class Admin {
     } finally {
       this.publishing.set(false);
     }
+  }
+
+  protected openGiftCodes() {
+    this.dialog.open(GiftCodesDialog, { width: '720px', maxWidth: '95vw' });
+  }
+
+  protected openLoyalty() {
+    this.dialog.open(LoyaltyDialog, { width: '760px', maxWidth: '95vw' });
   }
 
   /** Fecha límite de las ofertas (cuenta regresiva de la tienda). */

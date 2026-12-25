@@ -2,11 +2,7 @@ name = "uc-shop-whatsapp"
 main = "src/index.js"
 compatibility_date = "2025-01-01"
 
-# IA gratuita de Cloudflare (Workers AI)
-[ai]
-binding = "AI"
-
-# Memoria del bot: conversaciones y pedidos. Crea el espacio con:
+# Memoria de la tienda (sellos y límite de intentos). Crea el espacio con:
 #   npx wrangler kv namespace create BOT
 # y pega aquí el "id" que te devuelve.
 [[kv_namespaces]]
@@ -24,14 +20,11 @@ new_sqlite_classes = ["Codes"]
 
 [vars]
 SITE_URL = "https://alobuuls.github.io/universo-coleccionista/"
-# ID del número de teléfono (WhatsApp > Configuración de la API). No es secreto.
-PHONE_NUMBER_ID = "1566883599843984"
-# Tu WhatsApp personal: recibe los avisos de pedidos y es al que se manda a los clientes que piden una persona (con 57 y sin +).
-# Debe ser distinto del número del bot.
-OWNER_NUMBER = "573018999779"
-# Varios modelos separados por coma: si el primero falla, usa el siguiente.
-# (llama-3.1-8b-instruct fue retirado por Cloudflare el 30/05/2026)
-AI_MODEL = "@cf/google/gemma-4-26b-a4b-it, @cf/meta/llama-3.3-70b-instruct-fp8-fast"
+# Programa de sellos: clave compartida que usan los clientes para entrar y sellos necesarios por premio.
+LOYALTY_GOAL = "7"
+# Premio al abrir el regalo: porcentaje y precio máximo (ya con descuento) del producto donde vale.
+PRIZE_PERCENT = "50"
+PRIZE_MAX_PRICE = "50000"
 
 # Los secretos NO van aquí. Se cargan con "npx wrangler secret put NOMBRE":
-#   WHATSAPP_TOKEN, VERIFY_TOKEN, APP_SECRET, ADMIN_KEY
+#   ADMIN_KEY   (tu clave para cargar códigos y administrar clientes y sellos)

@@ -19,6 +19,10 @@ mkdirSync(join(OUT, 'admin'), { recursive: true });
 copyFileSync(join(OUT, 'index.html'), join(OUT, 'admin', 'index.html'));
 mkdirSync(join(OUT, 'favoritos'), { recursive: true });
 copyFileSync(join(OUT, 'index.html'), join(OUT, 'favoritos', 'index.html'));
+mkdirSync(join(OUT, 'carrito'), { recursive: true });
+copyFileSync(join(OUT, 'index.html'), join(OUT, 'carrito', 'index.html'));
+mkdirSync(join(OUT, 'sellos'), { recursive: true });
+copyFileSync(join(OUT, 'index.html'), join(OUT, 'sellos', 'index.html'));
 // GitHub Pages sirve 404.html en las rutas que no existen como archivo.
 copyFileSync(join(OUT, 'index.html'), join(OUT, '404.html'));
 

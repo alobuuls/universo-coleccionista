@@ -6,18 +6,17 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CatalogService, PAGE_SIZE } from '../../core/catalog.service';
 import { countBy, filterProducts, Filters, normalize, Sort, suggest } from '../../core/catalog.utils';
 import { STORE_NAME } from '../../core/contact';
-import { whatsappUrl } from '../../core/contact';
 import { formatDeadline, Offers } from '../../core/offers';
 import { Seo } from '../../core/seo';
 import { ProductCard } from '../../shared/product-card';
 
 @Component({
   selector: 'app-catalog',
-  imports: [ProductCard, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule],
+  imports: [ProductCard, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatTooltipModule],
   templateUrl: './catalog.html',
   styleUrl: './catalog.scss',
 })
@@ -124,7 +123,6 @@ export class Catalog {
   /** Unidades con descuento: el número que se ve sobre "Descuentos". */
   protected readonly offers = inject(Offers);
   protected readonly until = formatDeadline;
-  protected readonly comboUrl = whatsappUrl('Hola Uc Shop, quiero armar un combo: llevo 3 productos y el 4.º al 50 %. Estos son los que me gustan: ',);
   protected readonly pad = (n: number) => String(n).padStart(2, '0');
 
   /**

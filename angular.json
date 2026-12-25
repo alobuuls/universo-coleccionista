@@ -3,7 +3,7 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "analytics": "0ddc405c-13f2-4159-a7df-2bd60b19ffaf"
+    "analytics": "c887adc8-e9b8-4584-a43c-4f9acf56045e"
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -46,8 +46,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "8kB",
+                  "maximumError": "12kB"
                 }
               ],
               "outputHashing": "all"

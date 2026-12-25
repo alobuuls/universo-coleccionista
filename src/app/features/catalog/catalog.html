@@ -24,17 +24,28 @@
     </section>
   }
   @if (offers.cuarto()) {
-    <!-- <section class="combo" aria-labelledby="combo-title">
+    <section class="combo" aria-labelledby="combo-title">
       <div class="stack" aria-hidden="true">
         <span>1</span><span>2</span><span>3</span><span class="free">4<small>50%</small></span>
       </div>
       <div class="copy">
         <h2 id="combo-title">Lleva 3 y el 4.º va al 50 %</h2>
-        <p>El descuento se aplica al producto de menor precio, o a cualquiera si los 4 cuestan lo mismo.</p>
+        <p>Agrega 4 al carrito y el más barato va al 50 % solo. Si los 4 cuestan lo mismo, uno queda al 50 %.</p>
       </div>
-      <a class="cta" [href]="comboUrl" target="_blank" rel="noopener">Armar mi combo</a>
-    </section> -->
+      <a class="cta" routerLink="/carrito">Armar mi combo</a>
+    </section>
   }
+  <section class="loyal" aria-labelledby="loyal-title">
+    <ol class="stamps" aria-hidden="true">
+      <li class="on"><mat-icon>check</mat-icon></li><li class="on"><mat-icon>check</mat-icon></li><li class="on"><mat-icon>check</mat-icon></li>
+      <li><mat-icon>star_outline</mat-icon></li><li class="gift"><mat-icon>redeem</mat-icon></li>
+    </ol>
+    <div class="copy">
+      <h2 id="loyal-title">Obtén sellos y gana regalos sorpresa</h2>
+      <p>Suma sellos en tus compras y consigue más descuentos, bonos y regalos.</p>
+    </div>
+    <a class="cta" routerLink="/sellos">Ver mis sellos</a>
+  </section>
   <h1>Encuentra tu próximo favorito</h1>
 
   <div class="search" role="search">
